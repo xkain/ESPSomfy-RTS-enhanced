@@ -88,10 +88,17 @@ def references(hass: HomeAssistant) -> list[str]:
 
 @callback
 def shown_names(hass: HomeAssistant, origin: ConfigEntry) -> dict[str, str]:
-    """Names the original entities display now; read before the user disables them."""
+    """Names the original entities display now, or would display if they were enabled."""
+    dev_reg = dr.async_get(hass)
     names = {}
     for ent in er.async_entries_for_config_entry(er.async_get(hass), origin.entry_id):
-        if (state := hass.states.get(ent.entity_id)) and (name := state.name):
+        state = hass.states.get(ent.entity_id)
+        if state is not None and "friendly_name" in state.attributes:
+            names[ent.entity_id] = state.name
+            continue
+        device = dev_reg.async_get(ent.device_id) if ent.device_id else None
+        parts = (device and (device.name_by_user or device.name), ent.name or ent.original_name)
+        if name := " ".join(part for part in parts if part):
             names[ent.entity_id] = name
     return names
 
@@ -100,8 +107,10 @@ def _kept_name(shown: str | None, device_name: str) -> str | None:
     """Entity name that keeps the old display under this device, when one can.
 
     Home Assistant always puts the device name first: an old name that does not start
-    with it cannot be kept, and Home Assistant's own name is left.
+    with it cannot be kept. An empty name shows the device name alone.
     """
+    if shown and shown == device_name:
+        return ""
     prefix = f"{device_name} "
     if shown and shown.startswith(prefix) and len(shown) > len(prefix):
         return shown[len(prefix):]
@@ -138,6 +147,14 @@ def async_adopt(
                 hub_name = old_hub.name_by_user
             if old_hub.area_id and not hub.area_id:
                 dev_reg.async_update_device(hub.id, area_id=old_hub.area_id)
+        # The equipment takes the old name of its cover or dry contact: displayed names stay.
+        main_names: dict[tuple[str, int], str] = {}
+        for ent in er.async_entries_for_config_entry(ent_reg, origin.entry_id):
+            target = _target(ent.unique_id, uid)
+            if ent.entity_id in stale or target is None or not (name := names.get(ent.entity_id)):
+                continue
+            if ent.domain == "cover" or ent.unique_id.startswith("binaryswitch_"):
+                main_names[target] = name
         moved = 0
         device_areas: dict[tuple[str, int], str] = {}
         for ent in er.async_entries_for_config_entry(ent_reg, origin.entry_id):
@@ -151,8 +168,12 @@ def async_adopt(
             if target is None:
                 device_name = hub_name
             else:
-                device_name = (shades if target[0] == "shade" else groups).get(target[1], "")
-            if ent.name is None and (name := _kept_name(names.get(ent.entity_id), device_name)):
+                known = shades if target[0] == "shade" else groups
+                device_name = main_names.get(target) or known.get(target[1], "")
+            if target is not None and ent.domain == "cover":
+                # A group entity has a name of its own, which would come twice.
+                updates["name"] = "" if target[0] == "group" else None
+            elif (name := _kept_name(names.get(ent.entity_id), device_name)) is not None:
                 updates["name"] = name
             if target is not None and ent.area_id is None and device is not None and device.area_id:
                 device_areas.setdefault(target, device.area_id)
@@ -164,12 +185,17 @@ def async_adopt(
             if updates:
                 ent_reg.async_update_entity(ent.entity_id, **updates)
             moved += 1
-        for (kind, number), area_id in device_areas.items():
+        for kind, number in main_names.keys() | device_areas.keys():
             dev = dev_reg.async_get_or_create(
                 config_entry_id=entry.entry_id, identifiers={(DOMAIN, f"{kind}_{uid}_{number}")}
             )
-            if dev.area_id is None:
-                dev_reg.async_update_device(dev.id, area_id=area_id)
+            changes: dict[str, Any] = {}
+            if dev.name_by_user is None and (name := main_names.get((kind, number))):
+                changes["name_by_user"] = name
+            if dev.area_id is None and (area_id := device_areas.get((kind, number))):
+                changes["area_id"] = area_id
+            if changes:
+                dev_reg.async_update_device(dev.id, **changes)
         _LOGGER.info("ESPSomfy-RTS: %s entities taken over from %s", moved, origin.title)
         _write_finish_issue(hass, entry, origin.entry_id, origin.title)
     hass.config_entries.async_update_entry(
