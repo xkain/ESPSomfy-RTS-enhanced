@@ -19,9 +19,7 @@
       "invalid_pin": "Ungültiger PIN-Code",
       "login_error": "Ungültige Anmeldedaten",
       "too_many_attempts": "Zu viele Versuche. Versuchen Sie es in {retry_after} Sekunden erneut.",
-      "invalid_login": "Das Gerät hat die Anmeldung abgelehnt",
-      "adopt_origin_active": "Die Integration ESPSomfy RTS ist für diese Platine noch aktiv.",
-      "adopt_not_approved": "Aktiviere „Ich stimme der Übernahme zu“, um fortzufahren, oder schließe dieses Fenster, um abzubrechen."
+      "invalid_login": "Das Gerät hat die Anmeldung abgelehnt"
     },
     "step": {
       "confirm": {
@@ -78,24 +76,57 @@
         "title": "Diese Platine ist bereits eingerichtet",
         "description": "{name} ({host}) wird bereits von der ursprünglichen Integration ESPSomfy RTS verwaltet, mit {count} Entitäten.\n\nDu kannst ihre Entitäten hier übernehmen und dabei Namen, Verlauf und Dashboards behalten, oder die Platine separat mit neuen Entitäten hinzufügen.",
         "menu_options": {
-          "adopt_precondition": "Ihre Entitäten übernehmen (du siehst die Einzelheiten und bestätigst sie, bevor etwas geändert wird)",
-          "add_apart": "Separat hinzufügen (neue Entitäten; die ursprüngliche Integration bleibt unberührt)"
+          "adopt_precondition": "Ihre Entitäten übernehmen",
+          "add_apart": "Separat hinzufügen"
+        },
+        "menu_option_descriptions": {
+          "adopt_precondition": "Du siehst die Einzelheiten und bestätigst sie, bevor etwas geändert wird",
+          "add_apart": "Neue Entitäten; die ursprüngliche Integration bleibt unberührt"
         }
       },
       "adopt_precondition": {
         "title": "Zuerst die ursprüngliche Integration deaktivieren",
-        "description": "Home Assistant verschiebt keine Entität, die in Betrieb ist. Deaktiviere den Eintrag {name} in der ursprünglichen Integration selbst:\n\n1. Einstellungen › Geräte & Dienste › ESPSomfy RTS\n2. Menü ⋮ von {name} › Deaktivieren\n\nKomm dann hierher zurück und bestätige. Deaktivieren löscht nichts: Entitäten und Verlauf bleiben bis zu deiner Zustimmung erhalten."
+        "description": "Home Assistant verschiebt keine Entität, die in Betrieb ist. Deaktiviere den Eintrag {name} in der ursprünglichen Integration selbst:\n\n1. Einstellungen › Geräte & Dienste › ESPSomfy RTS\n2. Menü ⋮ von {name} › Deaktivieren\n\nKomm dann hierher zurück und fahre fort. Deaktivieren löscht nichts: Entitäten und Verlauf bleiben bis zu deiner Zustimmung erhalten.",
+        "menu_options": {
+          "adopt_check": "Sie ist deaktiviert, fortfahren",
+          "adopt_menu": "← Zurück zur vorherigen Auswahl"
+        }
+      },
+      "adopt_still_active": {
+        "title": "Die Integration ESPSomfy RTS ist für diese Platine noch aktiv",
+        "description": "Home Assistant verschiebt keine Entität, die in Betrieb ist. Deaktiviere den Eintrag {name} in der ursprünglichen Integration selbst:\n\n1. Einstellungen › Geräte & Dienste › ESPSomfy RTS\n2. Menü ⋮ von {name} › Deaktivieren\n\nKomm dann hierher zurück und fahre fort. Deaktivieren löscht nichts: Entitäten und Verlauf bleiben bis zu deiner Zustimmung erhalten.",
+        "menu_options": {
+          "adopt_check": "Sie ist deaktiviert, fortfahren",
+          "adopt_menu": "← Zurück zur vorherigen Auswahl"
+        }
+      },
+      "adopt_unreachable": {
+        "title": "Verbindung fehlgeschlagen",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "Sie ist deaktiviert, fortfahren",
+          "adopt_menu": "← Zurück zur vorherigen Auswahl"
+        }
+      },
+      "adopt_refused": {
+        "title": "Das Gerät hat die Anmeldung abgelehnt",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "Sie ist deaktiviert, fortfahren",
+          "adopt_menu": "← Zurück zur vorherigen Auswahl"
+        }
       },
       "adopt_summary": {
-        "title": "Übernahme von {name}",
+        "title": "Zusammenfassung der Übernahme",
         "description": "Das wird geschehen. Noch wurde nichts geändert.\n\n**Übernommene Entitäten: {count}** ({domains}), mit angezeigtem Namen, Verlauf und Bereich.\n\n**Danach zu korrigierende Automationen und Skripte:**\n{calls}\n\nDie Aktionsdomäne ändert sich: `espsomfy_rts.` wird zu `espsomfy_rts_enhanced.` (gleicher Aktionsname). Diese Automationen werden nicht geändert; die Liste bleibt unter Reparaturen.\n\n**Hier ohne Entsprechung:**\n{orphans}",
-        "data": {
-          "adopt_drop_orphans": "Auch die Entitäten ohne Entsprechung entfernen",
-          "approve": "Ich stimme der Übernahme zu"
+        "menu_options": {
+          "adopt_approve": "Ich stimme der Übernahme zu",
+          "adopt_approve_drop": "Auch die Entitäten ohne Entsprechung entfernen",
+          "adopt_menu": "← Zurück zur vorherigen Auswahl"
         },
-        "data_description": {
-          "adopt_drop_orphans": "Andernfalls bleiben sie in der ursprünglichen Integration, nicht verfügbar.",
-          "approve": "Die Entitäten wechseln zu ESPSomfy-RTS Enhanced. Die ursprüngliche Integration bleibt ohne Entität installiert: du entfernst sie selbst."
+        "menu_option_descriptions": {
+          "adopt_approve": "Die Entitäten wechseln zu ESPSomfy-RTS Enhanced. Die ursprüngliche Integration bleibt ohne Entität installiert: du entfernst sie selbst.",
+          "adopt_approve_drop": "Ich stimme der Übernahme zu"
         }
       }
     }
@@ -643,7 +674,7 @@
   "issues": {
     "finish_adoption": {
       "title": "Übernahme von {name} abschließen",
-      "description": "Die Entitäten von {name} wurden übernommen. Noch offen:\n\n1. Diese Automationen und Skripte korrigieren: ersetze `espsomfy_rts.` durch `espsomfy_rts_enhanced.` (gleicher Aktionsname) und wähle die Geräteaktionen neu aus.\n{calls}\n2. Den nun leeren ursprünglichen Eintrag löschen: Einstellungen › Geräte & Dienste › ESPSomfy RTS › ⋮ › Löschen.\n3. Die ursprüngliche Integration in HACS deinstallieren, sonst bietet sie die Platine erneut an.\n\nDiese Meldung verschwindet von selbst, sobald alles erledigt ist."
+      "description": "Die Entitäten von {name} wurden übernommen. Noch offen:\n\n1. Diese Automationen und Skripte korrigieren: ersetze `espsomfy_rts.` durch `espsomfy_rts_enhanced.` (gleicher Aktionsname) und wähle die Geräteaktionen neu aus.\n{calls}\n2. Den nun leeren ursprünglichen Eintrag löschen: Einstellungen › Geräte & Dienste › ESPSomfy RTS › ⋮ › Löschen.\n3. Die ursprüngliche Integration in HACS deinstallieren, sonst bietet sie die Platine erneut an.\n\nDiese Meldung verschwindet von selbst, sobald die Punkte 1 und 2 erledigt sind."
     },
     "origin_firmware": {
       "title": "{name} läuft mit der Original-Firmware {version}",

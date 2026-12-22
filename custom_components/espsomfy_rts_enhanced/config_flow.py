@@ -128,7 +128,10 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             self.host = user_input.get(CONF_HOST, "")
             api, errors, description_placeholders = await self._async_validate(user_input)
             if api is not None:
-                await self.async_set_unique_id(f"espsomfy_{api.server_id}")
+                # A pending discovery of the same device must not refuse a manual entry.
+                await self.async_set_unique_id(
+                    f"espsomfy_{api.server_id}", raise_on_progress=False
+                )
                 self._abort_if_unique_id_configured(updates={CONF_HOST: self.host})
                 if (origin := origin_entry(self.hass, self.unique_id)) is not None:
                     self._origin, self._data, self._title = origin, user_input, api.deviceName
@@ -160,23 +163,30 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self.context.update(
             {
                 "title_placeholders": {
-                    CONF_NAME: discovery_info.hostname,
+                    CONF_NAME: f"{discovery_info.hostname.rstrip('.')} ({discovery_info.host})",
                     CONF_HOST: discovery_info.host,
                     "model": discovery_info.properties.get("model", ""),
                     "configuration_url": f"http://{discovery_info.host}",
                 },
             }
         )
-        if (origin := origin_entry(self.hass, self.unique_id)) is not None:
-            self._origin, self._title = origin, discovery_info.hostname
-            self._data = {
-                k: v
-                for k, v in origin.data.items()
-                if k in (CONF_USERNAME, CONF_PASSWORD, CONF_PIN) and v
-            }
-            self._data[CONF_HOST] = discovery_info.host
+        if self._discovered_origin():
             return await self.async_step_adopt_menu()
         return await self.async_step_zeroconf_confirm()
+
+    @callback
+    def _discovered_origin(self) -> bool:
+        """Prepare the takeover when the original integration has the discovered device."""
+        if (origin := origin_entry(self.hass, self.unique_id)) is None:
+            return False
+        self._origin, self._title = origin, self.zero_conf.hostname
+        self._data = {
+            k: v
+            for k, v in origin.data.items()
+            if k in (CONF_USERNAME, CONF_PASSWORD, CONF_PIN) and v
+        }
+        self._data[CONF_HOST] = self.zero_conf.host
+        return True
 
     async def async_step_adopt_menu(
         self, user_input: dict[str, Any] | None = None
@@ -203,58 +213,70 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Add the box with new entities, leaving the original entry alone."""
         return self.async_create_entry(title=self._title, data=self._data)
 
+    @callback
+    def _adopt_wait(self, step_id: str) -> FlowResult:
+        """Nothing is moved yet: check again, or go back to the first choice."""
+        assert self._origin is not None
+        return self.async_show_menu(
+            step_id=step_id,
+            menu_options=["adopt_check", "adopt_menu"],
+            description_placeholders={
+                "name": self._origin.title,
+                "host": self._data[CONF_HOST],
+            },
+        )
+
     async def async_step_adopt_precondition(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Wait for the user to disable the original entry themselves."""
+        """Ask the user to disable the original entry themselves."""
+        return self._adopt_wait("adopt_precondition")
+
+    async def async_step_adopt_still_active(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """The original entry is not disabled."""
+        return self._adopt_wait("adopt_still_active")
+
+    async def async_step_adopt_unreachable(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """The device did not answer."""
+        return self._adopt_wait("adopt_unreachable")
+
+    async def async_step_adopt_refused(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """The device refused the credentials of the original entry."""
+        return self._adopt_wait("adopt_refused")
+
+    async def async_step_adopt_check(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Go on once the original entry is disabled and the device answers."""
         assert self._origin is not None
-        errors: dict[str, str] = {}
-        placeholders = {"name": self._origin.title}
-        if user_input is not None:
-            origin = self.hass.config_entries.async_get_entry(self._origin.entry_id)
-            if origin is None:
-                return self.async_abort(reason="adopt_origin_gone")
-            if not origin_is_stopped(origin):
-                errors["base"] = "adopt_origin_active"
-            else:
-                api, errors, extra = await self._async_validate(self._data)
-                placeholders.update(extra)
-                if api is not None:
-                    self._stale = orphans(
-                        self.hass,
-                        origin,
-                        {s["shadeId"] for s in api.shades if "shadeId" in s},
-                        {g["groupId"] for g in api.groups if "groupId" in g},
-                    )
-                    return await self.async_step_adopt_summary()
-        return self.async_show_form(
-            step_id="adopt_precondition",
-            data_schema=vol.Schema({}),
-            errors=errors,
-            description_placeholders=placeholders,
+        origin = self.hass.config_entries.async_get_entry(self._origin.entry_id)
+        if origin is None:
+            return self.async_abort(reason="adopt_origin_gone")
+        if not origin_is_stopped(origin):
+            return self._adopt_wait("adopt_still_active")
+        api, errors, _ = await self._async_validate(self._data)
+        if api is None:
+            lost = CONF_HOST in errors or errors.get("base") in ("cannot_connect", "unknown")
+            return self._adopt_wait("adopt_unreachable" if lost else "adopt_refused")
+        self._stale = orphans(
+            self.hass,
+            origin,
+            {s["shadeId"] for s in api.shades if "shadeId" in s},
+            {g["groupId"] for g in api.groups if "groupId" in g},
         )
+        return await self.async_step_adopt_summary()
 
     async def async_step_adopt_summary(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Show what will change; nothing is written without the approval box ticked."""
+        """Show what will change; nothing is written until the user approves."""
         assert self._origin is not None
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            if not user_input.get("approve"):
-                errors["base"] = "adopt_not_approved"
-            elif not origin_is_stopped(self._origin):
-                errors["base"] = "adopt_origin_active"
-            else:
-                return self.async_create_entry(
-                    title=self._title,
-                    data={
-                        **self._data,
-                        CONF_ADOPT_FROM: self._origin.entry_id,
-                        CONF_ADOPT_DROP_ORPHANS: bool(user_input.get(CONF_ADOPT_DROP_ORPHANS)),
-                        CONF_ADOPT_NAMES: self._names,
-                    },
-                )
         entities = er.async_entries_for_config_entry(
             er.async_get(self.hass), self._origin.entry_id
         )
@@ -263,20 +285,44 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         domains: dict[str, int] = {}
         for ent in kept:
             domains[ent.domain] = domains.get(ent.domain, 0) + 1
-        schema: dict[Any, Any] = {}
-        if stale:
-            schema[vol.Optional(CONF_ADOPT_DROP_ORPHANS, default=False)] = BooleanSelector()
-        schema[vol.Required("approve", default=False)] = BooleanSelector()
-        return self.async_show_form(
+        approve = ["adopt_approve", "adopt_approve_drop"] if stale else ["adopt_approve"]
+        return self.async_show_menu(
             step_id="adopt_summary",
-            data_schema=vol.Schema(schema),
-            errors=errors,
+            menu_options=[*approve, "adopt_menu"],
             description_placeholders={
-                "name": self._origin.title,
                 "count": str(len(kept)),
-                "domains": ", ".join(f"{n} {d}" for d, n in sorted(domains.items())) or "-",
-                "orphans": "\n".join(f"- `{e}`" for e in sorted(stale)) or "-",
-                "calls": "\n".join(f"- `{c}`" for c in references(self.hass)) or "-",
+                "domains": ", ".join(f"{n} {d}" for d, n in sorted(domains.items())) or "—",
+                "orphans": "\n".join(f"- `{e}`" for e in sorted(stale)) or "—",
+                "calls": "\n".join(f"- `{c}`" for c in references(self.hass)) or "—",
+            },
+        )
+
+    async def async_step_adopt_approve(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """The user approved the summary: this is the first step that writes anything."""
+        return self._adopt_approved(drop_orphans=False)
+
+    async def async_step_adopt_approve_drop(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Same approval, also removing the entities with no equivalent."""
+        return self._adopt_approved(drop_orphans=True)
+
+    @callback
+    def _adopt_approved(self, *, drop_orphans: bool) -> FlowResult:
+        assert self._origin is not None
+        if self.hass.config_entries.async_get_entry(self._origin.entry_id) is None:
+            return self.async_abort(reason="adopt_origin_gone")
+        if not origin_is_stopped(self._origin):
+            return self._adopt_wait("adopt_still_active")
+        return self.async_create_entry(
+            title=self._title,
+            data={
+                **self._data,
+                CONF_ADOPT_FROM: self._origin.entry_id,
+                CONF_ADOPT_DROP_ORPHANS: drop_orphans,
+                CONF_ADOPT_NAMES: self._names,
             },
         )
 
@@ -352,6 +398,9 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     ) -> FlowResult:
         """Handle a flow initiated by zeroconf."""
         if user_input is not None:
+            # The card may be older than the original integration's entry.
+            if self._discovered_origin():
+                return await self.async_step_adopt_menu()
             return self.async_create_entry(
                 title=self.zero_conf.hostname,
                 data={

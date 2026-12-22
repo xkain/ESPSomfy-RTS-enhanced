@@ -19,9 +19,7 @@
       "invalid_pin": "Nieprawidłowy kod PIN",
       "login_error": "Nieprawidłowe dane logowania",
       "too_many_attempts": "Zbyt wiele prób. Spróbuj ponownie za {retry_after} s.",
-      "invalid_login": "Urządzenie odrzuciło logowanie",
-      "adopt_origin_active": "Integracja ESPSomfy RTS jest nadal aktywna dla tej płytki.",
-      "adopt_not_approved": "Zaznacz „Zatwierdzam przejęcie”, aby kontynuować, lub zamknij to okno, aby anulować."
+      "invalid_login": "Urządzenie odrzuciło logowanie"
     },
     "step": {
       "confirm": {
@@ -78,24 +76,57 @@
         "title": "Ta płytka jest już skonfigurowana",
         "description": "{name} ({host}) jest już obsługiwana przez oryginalną integrację ESPSomfy RTS, z {count} encjami.\n\nMożesz tu przejąć jej encje, zachowując ich nazwy, historię i pulpity, albo dodać płytkę osobno, z nowymi encjami.",
         "menu_options": {
-          "adopt_precondition": "Przejmij jej encje (zobaczysz szczegóły i zatwierdzisz je przed jakąkolwiek zmianą)",
-          "add_apart": "Dodaj osobno (nowe encje; oryginalna integracja pozostaje nietknięta)"
+          "adopt_precondition": "Przejmij jej encje",
+          "add_apart": "Dodaj osobno"
+        },
+        "menu_option_descriptions": {
+          "adopt_precondition": "Zobaczysz szczegóły i zatwierdzisz je przed jakąkolwiek zmianą",
+          "add_apart": "Nowe encje; oryginalna integracja pozostaje nietknięta"
         }
       },
       "adopt_precondition": {
         "title": "Najpierw wyłącz oryginalną integrację",
-        "description": "Home Assistant nie przenosi encji, która jest w użyciu. Wyłącz sam wpis {name} w oryginalnej integracji:\n\n1. Ustawienia › Urządzenia i usługi › ESPSomfy RTS\n2. Menu ⋮ wpisu {name} › Wyłącz\n\nNastępnie wróć tutaj i zatwierdź. Wyłączenie niczego nie usuwa: encje i ich historia zostają do czasu twojej zgody."
+        "description": "Home Assistant nie przenosi encji, która jest w użyciu. Wyłącz sam wpis {name} w oryginalnej integracji:\n\n1. Ustawienia › Urządzenia i usługi › ESPSomfy RTS\n2. Menu ⋮ wpisu {name} › Wyłącz\n\nNastępnie wróć tutaj i kontynuuj. Wyłączenie niczego nie usuwa: encje i ich historia zostają do czasu twojej zgody.",
+        "menu_options": {
+          "adopt_check": "Jest wyłączona, kontynuuj",
+          "adopt_menu": "← Wróć do poprzedniego wyboru"
+        }
+      },
+      "adopt_still_active": {
+        "title": "Integracja ESPSomfy RTS jest nadal aktywna dla tej płytki",
+        "description": "Home Assistant nie przenosi encji, która jest w użyciu. Wyłącz sam wpis {name} w oryginalnej integracji:\n\n1. Ustawienia › Urządzenia i usługi › ESPSomfy RTS\n2. Menu ⋮ wpisu {name} › Wyłącz\n\nNastępnie wróć tutaj i kontynuuj. Wyłączenie niczego nie usuwa: encje i ich historia zostają do czasu twojej zgody.",
+        "menu_options": {
+          "adopt_check": "Jest wyłączona, kontynuuj",
+          "adopt_menu": "← Wróć do poprzedniego wyboru"
+        }
+      },
+      "adopt_unreachable": {
+        "title": "Nie udało się połączyć",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "Jest wyłączona, kontynuuj",
+          "adopt_menu": "← Wróć do poprzedniego wyboru"
+        }
+      },
+      "adopt_refused": {
+        "title": "Urządzenie odrzuciło logowanie",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "Jest wyłączona, kontynuuj",
+          "adopt_menu": "← Wróć do poprzedniego wyboru"
+        }
       },
       "adopt_summary": {
-        "title": "Przejęcie {name}",
-        "description": "Oto co się stanie. Nic jeszcze nie zostało zmienione.\n\n**Przejęte encje: {count}** ({domains}), z wyświetlaną nazwą, historią i obszarem.\n\n**Automatyzacje i skrypty do poprawienia później:**\n{calls}\n\nDomena akcji się zmienia: `espsomfy_rts.` staje się `espsomfy_rts_enhanced.` (ta sama nazwa akcji). Te automatyzacje nie są modyfikowane; lista pozostanie w Naprawach.\n\n**Bez odpowiednika tutaj:**\n{orphans}",
-        "data": {
-          "adopt_drop_orphans": "Usuń także encje bez odpowiednika",
-          "approve": "Zatwierdzam przejęcie"
+        "title": "Podsumowanie przejęcia",
+        "description": "Oto co się stanie. Nic jeszcze nie zostało zmienione.\n\n**Przejęte encje: {count}** ({domains}), z wyświetlaną nazwą, historią i obszarem.\n\n**Automatyzacje i skrypty do poprawienia później:**\n{calls}\n\nDomena akcji się zmienia: `espsomfy_rts.` staje się `espsomfy_rts_enhanced.` (ta sama nazwa akcji). Te automatyzacje nie są modyfikowane; lista pozostanie w sekcji Problemy.\n\n**Bez odpowiednika tutaj:**\n{orphans}",
+        "menu_options": {
+          "adopt_approve": "Zatwierdzam przejęcie",
+          "adopt_approve_drop": "Usuń także encje bez odpowiednika",
+          "adopt_menu": "← Wróć do poprzedniego wyboru"
         },
-        "data_description": {
-          "adopt_drop_orphans": "W przeciwnym razie pozostaną w oryginalnej integracji, niedostępne.",
-          "approve": "Encje przechodzą do ESPSomfy-RTS Enhanced. Oryginalna integracja pozostaje zainstalowana, bez encji: usuniesz ją sam."
+        "menu_option_descriptions": {
+          "adopt_approve": "Encje przechodzą do ESPSomfy-RTS Enhanced. Oryginalna integracja pozostaje zainstalowana, bez encji: usuniesz ją sam.",
+          "adopt_approve_drop": "Zatwierdzam przejęcie"
         }
       }
     }
@@ -643,7 +674,7 @@
   "issues": {
     "finish_adoption": {
       "title": "Dokończ przejęcie {name}",
-      "description": "Encje {name} zostały przejęte. Pozostało:\n\n1. Poprawić te automatyzacje i skrypty: zamień `espsomfy_rts.` na `espsomfy_rts_enhanced.` (ta sama nazwa akcji) i wybierz ponownie akcje urządzenia.\n{calls}\n2. Usunąć oryginalny, teraz pusty wpis: Ustawienia › Urządzenia i usługi › ESPSomfy RTS › ⋮ › Usuń.\n3. Odinstalować oryginalną integrację w HACS, inaczej znów zaproponuje płytkę.\n\nTen komunikat zniknie sam, gdy wszystko będzie zrobione."
+      "description": "Encje {name} zostały przejęte. Pozostało:\n\n1. Poprawić te automatyzacje i skrypty: zamień `espsomfy_rts.` na `espsomfy_rts_enhanced.` (ta sama nazwa akcji) i wybierz ponownie akcje urządzenia.\n{calls}\n2. Usunąć oryginalny, teraz pusty wpis: Ustawienia › Urządzenia i usługi › ESPSomfy RTS › ⋮ › Usuń.\n3. Odinstalować oryginalną integrację w HACS, inaczej znów zaproponuje płytkę.\n\nTen komunikat zniknie sam, gdy punkty 1 i 2 będą zrobione."
     },
     "origin_firmware": {
       "title": "{name} działa na oryginalnym firmware {version}",

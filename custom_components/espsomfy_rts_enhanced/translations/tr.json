@@ -19,9 +19,7 @@
       "invalid_pin": "Geçersiz PIN kodu",
       "login_error": "Geçersiz oturum açma bilgileri",
       "too_many_attempts": "Çok fazla deneme. {retry_after} saniye sonra yeniden deneyin.",
-      "invalid_login": "Cihaz oturum açmayı reddetti",
-      "adopt_origin_active": "ESPSomfy RTS entegrasyonu bu kart için hâlâ etkin.",
-      "adopt_not_approved": "Devam etmek için \"Devralmayı onaylıyorum\" kutusunu işaretleyin ya da iptal etmek için bu pencereyi kapatın."
+      "invalid_login": "Cihaz oturum açmayı reddetti"
     },
     "step": {
       "confirm": {
@@ -78,24 +76,57 @@
         "title": "Bu kart zaten yapılandırılmış",
         "description": "{name} ({host}) zaten özgün ESPSomfy RTS entegrasyonu tarafından {count} varlıkla yönetiliyor.\n\nVarlıklarını adlarını, geçmişlerini ve panolarınızı koruyarak burada devralabilir ya da kartı yeni varlıklarla ayrıca ekleyebilirsiniz.",
         "menu_options": {
-          "adopt_precondition": "Varlıklarını devral (herhangi bir değişiklikten önce ayrıntıları görüp onaylayacaksınız)",
-          "add_apart": "Ayrıca ekle (yeni varlıklar; özgün entegrasyona dokunulmaz)"
+          "adopt_precondition": "Varlıklarını devral",
+          "add_apart": "Ayrıca ekle"
+        },
+        "menu_option_descriptions": {
+          "adopt_precondition": "Herhangi bir değişiklikten önce ayrıntıları görüp onaylayacaksınız",
+          "add_apart": "Yeni varlıklar; özgün entegrasyona dokunulmaz"
         }
       },
       "adopt_precondition": {
         "title": "Önce özgün entegrasyonu devre dışı bırakın",
-        "description": "Home Assistant kullanımdaki bir varlığı taşımaz. Özgün entegrasyondaki {name} girişini kendiniz devre dışı bırakın:\n\n1. Ayarlar › Cihazlar ve hizmetler › ESPSomfy RTS\n2. {name} için ⋮ menüsü › Devre dışı bırak\n\nArdından buraya dönüp gönderin. Devre dışı bırakmak hiçbir şeyi silmez: varlıklar ve geçmişleri onayınıza kadar yerinde kalır."
+        "description": "Home Assistant kullanımdaki bir varlığı taşımaz. Özgün entegrasyondaki {name} girişini kendiniz devre dışı bırakın:\n\n1. Ayarlar › Cihazlar ve hizmetler › ESPSomfy RTS\n2. {name} için ⋮ menüsü › Devre dışı bırak\n\nArdından buraya dönüp devam edin. Devre dışı bırakmak hiçbir şeyi silmez: varlıklar ve geçmişleri onayınıza kadar yerinde kalır.",
+        "menu_options": {
+          "adopt_check": "Devre dışı bırakıldı, devam et",
+          "adopt_menu": "← Önceki seçime dön"
+        }
+      },
+      "adopt_still_active": {
+        "title": "ESPSomfy RTS entegrasyonu bu kart için hâlâ etkin",
+        "description": "Home Assistant kullanımdaki bir varlığı taşımaz. Özgün entegrasyondaki {name} girişini kendiniz devre dışı bırakın:\n\n1. Ayarlar › Cihazlar ve hizmetler › ESPSomfy RTS\n2. {name} için ⋮ menüsü › Devre dışı bırak\n\nArdından buraya dönüp devam edin. Devre dışı bırakmak hiçbir şeyi silmez: varlıklar ve geçmişleri onayınıza kadar yerinde kalır.",
+        "menu_options": {
+          "adopt_check": "Devre dışı bırakıldı, devam et",
+          "adopt_menu": "← Önceki seçime dön"
+        }
+      },
+      "adopt_unreachable": {
+        "title": "Bağlanılamadı",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "Devre dışı bırakıldı, devam et",
+          "adopt_menu": "← Önceki seçime dön"
+        }
+      },
+      "adopt_refused": {
+        "title": "Cihaz oturum açmayı reddetti",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "Devre dışı bırakıldı, devam et",
+          "adopt_menu": "← Önceki seçime dön"
+        }
       },
       "adopt_summary": {
-        "title": "{name} devralınıyor",
+        "title": "Devralma özeti",
         "description": "Olacaklar şunlar. Henüz hiçbir şey değiştirilmedi.\n\n**Devralınan varlıklar: {count}** ({domains}); görünen adları, geçmişleri ve alanlarıyla.\n\n**Sonrasında düzeltilecek otomasyonlar ve betikler:**\n{calls}\n\nEylem alanı değişir: `espsomfy_rts.` yerine `espsomfy_rts_enhanced.` (aynı eylem adı). Bu otomasyonlar değiştirilmez; liste Onarımlar bölümünde kalır.\n\n**Burada karşılığı olmayanlar:**\n{orphans}",
-        "data": {
-          "adopt_drop_orphans": "Karşılığı olmayan varlıkları da kaldır",
-          "approve": "Devralmayı onaylıyorum"
+        "menu_options": {
+          "adopt_approve": "Devralmayı onaylıyorum",
+          "adopt_approve_drop": "Karşılığı olmayan varlıkları da kaldır",
+          "adopt_menu": "← Önceki seçime dön"
         },
-        "data_description": {
-          "adopt_drop_orphans": "Aksi halde özgün entegrasyonda, kullanılamaz durumda kalırlar.",
-          "approve": "Varlıklar ESPSomfy-RTS Enhanced'e geçer. Özgün entegrasyon varlıksız olarak kurulu kalır: onu siz kaldıracaksınız."
+        "menu_option_descriptions": {
+          "adopt_approve": "Varlıklar ESPSomfy-RTS Enhanced'e geçer. Özgün entegrasyon varlıksız olarak kurulu kalır: onu siz kaldıracaksınız.",
+          "adopt_approve_drop": "Devralmayı onaylıyorum"
         }
       }
     }
@@ -643,7 +674,7 @@
   "issues": {
     "finish_adoption": {
       "title": "{name} devralmasını tamamlayın",
-      "description": "{name} varlıkları devralındı. Kalanlar:\n\n1. Bu otomasyonları ve betikleri düzeltin: `espsomfy_rts.` yerine `espsomfy_rts_enhanced.` yazın (aynı eylem adı) ve cihaz eylemlerini yeniden seçin.\n{calls}\n2. Artık boş olan özgün girişi silin: Ayarlar › Cihazlar ve hizmetler › ESPSomfy RTS › ⋮ › Sil.\n3. Özgün entegrasyonu HACS'ten kaldırın, yoksa kartı yeniden önerir.\n\nHepsi yapıldığında bu mesaj kendiliğinden kaybolur."
+      "description": "{name} varlıkları devralındı. Kalanlar:\n\n1. Bu otomasyonları ve betikleri düzeltin: `espsomfy_rts.` yerine `espsomfy_rts_enhanced.` yazın (aynı eylem adı) ve cihaz eylemlerini yeniden seçin.\n{calls}\n2. Artık boş olan özgün girişi silin: Ayarlar › Cihazlar ve hizmetler › ESPSomfy RTS › ⋮ › Sil.\n3. Özgün entegrasyonu HACS'ten kaldırın, yoksa kartı yeniden önerir.\n\n1. ve 2. adımlar yapıldığında bu mesaj kendiliğinden kaybolur."
     },
     "origin_firmware": {
       "title": "{name} orijinal {version} donanım yazılımını çalıştırıyor",

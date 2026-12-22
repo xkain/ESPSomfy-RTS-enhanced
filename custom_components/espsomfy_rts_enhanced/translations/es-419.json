@@ -19,9 +19,7 @@
       "invalid_pin": "Código PIN no válido",
       "login_error": "Credenciales de inicio de sesión no válidas",
       "too_many_attempts": "Demasiados intentos. Vuelve a intentarlo en {retry_after} segundos.",
-      "invalid_login": "El dispositivo rechazó el inicio de sesión",
-      "adopt_origin_active": "La integración ESPSomfy RTS sigue activa para esta placa.",
-      "adopt_not_approved": "Marca «Apruebo la recuperación» para continuar, o cierra esta ventana para cancelar."
+      "invalid_login": "El dispositivo rechazó el inicio de sesión"
     },
     "step": {
       "confirm": {
@@ -78,24 +76,57 @@
         "title": "Esta placa ya está configurada",
         "description": "{name} ({host}) ya está gestionada por la integración original ESPSomfy RTS, con {count} entidades.\n\nPuedes recuperar aquí sus entidades, conservando sus nombres, su historial y tus paneles, o añadir la placa por separado, con entidades nuevas.",
         "menu_options": {
-          "adopt_precondition": "Recuperar sus entidades (verás el detalle y lo aprobarás antes de cualquier cambio)",
-          "add_apart": "Añadirla por separado (entidades nuevas; la integración original no se toca)"
+          "adopt_precondition": "Recuperar sus entidades",
+          "add_apart": "Añadirla por separado"
+        },
+        "menu_option_descriptions": {
+          "adopt_precondition": "Verás el detalle y lo aprobarás antes de cualquier cambio",
+          "add_apart": "Entidades nuevas; la integración original no se toca"
         }
       },
       "adopt_precondition": {
         "title": "Desactiva primero la integración original",
-        "description": "Home Assistant no mueve una entidad en servicio. Desactiva tú mismo la entrada de {name} en la integración original:\n\n1. Ajustes › Dispositivos y servicios › ESPSomfy RTS\n2. Menú ⋮ de {name} › Desactivar\n\nVuelve aquí y envía. Desactivar no borra nada: las entidades y su historial se quedan hasta tu aprobación."
+        "description": "Home Assistant no mueve una entidad en servicio. Desactiva tú mismo la entrada de {name} en la integración original:\n\n1. Ajustes › Dispositivos y servicios › ESPSomfy RTS\n2. Menú ⋮ de {name} › Desactivar\n\nVuelve aquí y continúa. Desactivar no borra nada: las entidades y su historial se quedan hasta tu aprobación.",
+        "menu_options": {
+          "adopt_check": "Está desactivada, continuar",
+          "adopt_menu": "← Volver a la elección anterior"
+        }
+      },
+      "adopt_still_active": {
+        "title": "La integración ESPSomfy RTS sigue activa para esta placa",
+        "description": "Home Assistant no mueve una entidad en servicio. Desactiva tú mismo la entrada de {name} en la integración original:\n\n1. Ajustes › Dispositivos y servicios › ESPSomfy RTS\n2. Menú ⋮ de {name} › Desactivar\n\nVuelve aquí y continúa. Desactivar no borra nada: las entidades y su historial se quedan hasta tu aprobación.",
+        "menu_options": {
+          "adopt_check": "Está desactivada, continuar",
+          "adopt_menu": "← Volver a la elección anterior"
+        }
+      },
+      "adopt_unreachable": {
+        "title": "Error al conectar",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "Está desactivada, continuar",
+          "adopt_menu": "← Volver a la elección anterior"
+        }
+      },
+      "adopt_refused": {
+        "title": "El dispositivo rechazó el inicio de sesión",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "Está desactivada, continuar",
+          "adopt_menu": "← Volver a la elección anterior"
+        }
       },
       "adopt_summary": {
-        "title": "Recuperación de {name}",
+        "title": "Resumen de la recuperación",
         "description": "Esto es lo que va a pasar. Todavía no se ha cambiado nada.\n\n**Entidades recuperadas: {count}** ({domains}), con su nombre mostrado, su historial y su área.\n\n**Automatizaciones y scripts que corregir después:**\n{calls}\n\nEl dominio de las acciones cambia: `espsomfy_rts.` pasa a ser `espsomfy_rts_enhanced.` (mismo nombre de acción). Estas automatizaciones no se modifican; la lista quedará en Reparaciones.\n\n**Sin equivalente aquí:**\n{orphans}",
-        "data": {
-          "adopt_drop_orphans": "Quitar también las entidades sin equivalente",
-          "approve": "Apruebo la recuperación"
+        "menu_options": {
+          "adopt_approve": "Apruebo la recuperación",
+          "adopt_approve_drop": "Quitar también las entidades sin equivalente",
+          "adopt_menu": "← Volver a la elección anterior"
         },
-        "data_description": {
-          "adopt_drop_orphans": "Si no, se quedan en la integración original, no disponibles.",
-          "approve": "Las entidades pasan a ESPSomfy-RTS Enhanced. La integración original sigue instalada, sin entidades: la eliminarás tú mismo."
+        "menu_option_descriptions": {
+          "adopt_approve": "Las entidades pasan a ESPSomfy-RTS Enhanced. La integración original sigue instalada, sin entidades: la eliminarás tú mismo.",
+          "adopt_approve_drop": "Apruebo la recuperación"
         }
       }
     }
@@ -643,7 +674,7 @@
   "issues": {
     "finish_adoption": {
       "title": "Terminar la recuperación de {name}",
-      "description": "Las entidades de {name} se han recuperado. Queda:\n\n1. Corregir estas automatizaciones y scripts: sustituye `espsomfy_rts.` por `espsomfy_rts_enhanced.` (mismo nombre de acción) y vuelve a elegir las acciones de dispositivo.\n{calls}\n2. Eliminar la entrada original, ahora vacía: Ajustes › Dispositivos y servicios › ESPSomfy RTS › ⋮ › Eliminar.\n3. Desinstalar la integración original en HACS, si no volverá a proponer la placa.\n\nEste mensaje desaparece solo cuando todo esté hecho."
+      "description": "Las entidades de {name} se han recuperado. Queda:\n\n1. Corregir estas automatizaciones y scripts: sustituye `espsomfy_rts.` por `espsomfy_rts_enhanced.` (mismo nombre de acción) y vuelve a elegir las acciones de dispositivo.\n{calls}\n2. Eliminar la entrada original, ahora vacía: Ajustes › Dispositivos y servicios › ESPSomfy RTS › ⋮ › Eliminar.\n3. Desinstalar la integración original en HACS, si no volverá a proponer la placa.\n\nEste mensaje desaparece solo cuando los puntos 1 y 2 estén hechos."
     },
     "origin_firmware": {
       "title": "{name} funciona con el firmware original {version}",

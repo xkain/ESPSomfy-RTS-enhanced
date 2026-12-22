@@ -19,9 +19,7 @@
       "invalid_pin": "Neplatný kód PIN",
       "login_error": "Neplatné přihlašovací údaje",
       "too_many_attempts": "Příliš mnoho pokusů. Zkuste to znovu za {retry_after} s.",
-      "invalid_login": "Zařízení odmítlo přihlášení",
-      "adopt_origin_active": "Integrace ESPSomfy RTS je pro tuto desku stále aktivní.",
-      "adopt_not_approved": "Zaškrtněte „Schvaluji převzetí“ a pokračujte, nebo zavřete toto okno a zrušte to."
+      "invalid_login": "Zařízení odmítlo přihlášení"
     },
     "step": {
       "confirm": {
@@ -78,24 +76,57 @@
         "title": "Tato deska je už nastavená",
         "description": "{name} ({host}) už spravuje původní integrace ESPSomfy RTS, s {count} entitami.\n\nMůžete zde převzít její entity a zachovat jejich názvy, historii a nástěnky, nebo desku přidat zvlášť, s novými entitami.",
         "menu_options": {
-          "adopt_precondition": "Převzít její entity (před jakoukoli změnou uvidíte podrobnosti a schválíte je)",
-          "add_apart": "Přidat zvlášť (nové entity; původní integrace zůstane beze změny)"
+          "adopt_precondition": "Převzít její entity",
+          "add_apart": "Přidat zvlášť"
+        },
+        "menu_option_descriptions": {
+          "adopt_precondition": "Před jakoukoli změnou uvidíte podrobnosti a schválíte je",
+          "add_apart": "Nové entity; původní integrace zůstane beze změny"
         }
       },
       "adopt_precondition": {
         "title": "Nejprve vypněte původní integraci",
-        "description": "Home Assistant nepřesune entitu, která je v provozu. Vypněte sami položku {name} v původní integraci:\n\n1. Nastavení › Zařízení a služby › ESPSomfy RTS\n2. Nabídka ⋮ u {name} › Zakázat\n\nPak se sem vraťte a odešlete. Vypnutí nic nemaže: entity i historie zůstanou až do vašeho schválení."
+        "description": "Home Assistant nepřesune entitu, která je v provozu. Vypněte sami položku {name} v původní integraci:\n\n1. Nastavení › Zařízení a služby › ESPSomfy RTS\n2. Nabídka ⋮ u {name} › Zakázat\n\nPak se sem vraťte a pokračujte. Vypnutí nic nemaže: entity i historie zůstanou až do vašeho schválení.",
+        "menu_options": {
+          "adopt_check": "Je zakázaná, pokračovat",
+          "adopt_menu": "← Zpět na předchozí volbu"
+        }
+      },
+      "adopt_still_active": {
+        "title": "Integrace ESPSomfy RTS je pro tuto desku stále aktivní",
+        "description": "Home Assistant nepřesune entitu, která je v provozu. Vypněte sami položku {name} v původní integraci:\n\n1. Nastavení › Zařízení a služby › ESPSomfy RTS\n2. Nabídka ⋮ u {name} › Zakázat\n\nPak se sem vraťte a pokračujte. Vypnutí nic nemaže: entity i historie zůstanou až do vašeho schválení.",
+        "menu_options": {
+          "adopt_check": "Je zakázaná, pokračovat",
+          "adopt_menu": "← Zpět na předchozí volbu"
+        }
+      },
+      "adopt_unreachable": {
+        "title": "Nepodařilo se připojit",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "Je zakázaná, pokračovat",
+          "adopt_menu": "← Zpět na předchozí volbu"
+        }
+      },
+      "adopt_refused": {
+        "title": "Zařízení odmítlo přihlášení",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "Je zakázaná, pokračovat",
+          "adopt_menu": "← Zpět na předchozí volbu"
+        }
       },
       "adopt_summary": {
-        "title": "Převzetí {name}",
+        "title": "Souhrn převzetí",
         "description": "Toto se stane. Zatím se nic nezměnilo.\n\n**Převzaté entity: {count}** ({domains}), se zobrazovaným názvem, historií a oblastí.\n\n**Automatizace a skripty k opravě potom:**\n{calls}\n\nDoména akcí se mění: z `espsomfy_rts.` se stává `espsomfy_rts_enhanced.` (stejný název akce). Tyto automatizace se nemění; seznam zůstane v Opravách.\n\n**Zde bez obdoby:**\n{orphans}",
-        "data": {
-          "adopt_drop_orphans": "Odebrat i entity bez obdoby",
-          "approve": "Schvaluji převzetí"
+        "menu_options": {
+          "adopt_approve": "Schvaluji převzetí",
+          "adopt_approve_drop": "Odebrat i entity bez obdoby",
+          "adopt_menu": "← Zpět na předchozí volbu"
         },
-        "data_description": {
-          "adopt_drop_orphans": "Jinak zůstanou v původní integraci, nedostupné.",
-          "approve": "Entity přejdou do ESPSomfy-RTS Enhanced. Původní integrace zůstane nainstalovaná, bez entit: odeberete ji sami."
+        "menu_option_descriptions": {
+          "adopt_approve": "Entity přejdou do ESPSomfy-RTS Enhanced. Původní integrace zůstane nainstalovaná, bez entit: odeberete ji sami.",
+          "adopt_approve_drop": "Schvaluji převzetí"
         }
       }
     }
@@ -643,7 +674,7 @@
   "issues": {
     "finish_adoption": {
       "title": "Dokončit převzetí {name}",
-      "description": "Entity {name} byly převzaty. Zbývá:\n\n1. Opravit tyto automatizace a skripty: nahraďte `espsomfy_rts.` za `espsomfy_rts_enhanced.` (stejný název akce) a znovu vyberte akce zařízení.\n{calls}\n2. Smazat původní, nyní prázdnou položku: Nastavení › Zařízení a služby › ESPSomfy RTS › ⋮ › Smazat.\n3. Odinstalovat původní integraci v HACS, jinak desku nabídne znovu.\n\nTato zpráva zmizí sama, až bude vše hotovo."
+      "description": "Entity {name} byly převzaty. Zbývá:\n\n1. Opravit tyto automatizace a skripty: nahraďte `espsomfy_rts.` za `espsomfy_rts_enhanced.` (stejný název akce) a znovu vyberte akce zařízení.\n{calls}\n2. Smazat původní, nyní prázdnou položku: Nastavení › Zařízení a služby › ESPSomfy RTS › ⋮ › Smazat.\n3. Odinstalovat původní integraci v HACS, jinak desku nabídne znovu.\n\nTato zpráva zmizí sama, jakmile budou hotové body 1 a 2."
     },
     "origin_firmware": {
       "title": "{name} běží na původním firmwaru {version}",

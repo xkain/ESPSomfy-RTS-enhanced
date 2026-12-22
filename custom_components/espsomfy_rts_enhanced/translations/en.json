@@ -19,9 +19,7 @@
       "invalid_pin": "Invalid PIN code",
       "login_error": "Invalid login credentials",
       "too_many_attempts": "Too many attempts. Try again in {retry_after} seconds.",
-      "invalid_login": "The device refused the login",
-      "adopt_origin_active": "The ESPSomfy RTS integration is still active for this board.",
-      "adopt_not_approved": "Tick \"I approve the takeover\" to continue, or close this window to cancel."
+      "invalid_login": "The device refused the login"
     },
     "step": {
       "confirm": {
@@ -78,24 +76,57 @@
         "title": "This board is already set up",
         "description": "{name} ({host}) is already handled by the original ESPSomfy RTS integration, with {count} entities.\n\nYou can take over its entities here, keeping their names, their history and your dashboards, or add the board separately, with new entities.",
         "menu_options": {
-          "adopt_precondition": "Take over its entities (you will see the details and approve them before anything changes)",
-          "add_apart": "Add it separately (new entities; the original integration is left alone)"
+          "adopt_precondition": "Take over its entities",
+          "add_apart": "Add it separately"
+        },
+        "menu_option_descriptions": {
+          "adopt_precondition": "You will see the details and approve them before anything changes",
+          "add_apart": "New entities; the original integration is left alone"
         }
       },
       "adopt_precondition": {
         "title": "First disable the original integration",
-        "description": "Home Assistant does not move an entity that is in use. Disable the {name} entry in the original integration yourself:\n\n1. Settings › Devices & services › ESPSomfy RTS\n2. ⋮ menu of {name} › Disable\n\nThen come back here and submit. Disabling deletes nothing: the entities and their history stay in place until you approve."
+        "description": "Home Assistant does not move an entity that is in use. Disable the {name} entry in the original integration yourself:\n\n1. Settings › Devices & services › ESPSomfy RTS\n2. ⋮ menu of {name} › Disable\n\nThen come back here and continue. Disabling deletes nothing: the entities and their history stay in place until you approve.",
+        "menu_options": {
+          "adopt_check": "It is disabled, continue",
+          "adopt_menu": "← Go back to the previous choice"
+        }
+      },
+      "adopt_still_active": {
+        "title": "The ESPSomfy RTS integration is still active for this board",
+        "description": "Home Assistant does not move an entity that is in use. Disable the {name} entry in the original integration yourself:\n\n1. Settings › Devices & services › ESPSomfy RTS\n2. ⋮ menu of {name} › Disable\n\nThen come back here and continue. Disabling deletes nothing: the entities and their history stay in place until you approve.",
+        "menu_options": {
+          "adopt_check": "It is disabled, continue",
+          "adopt_menu": "← Go back to the previous choice"
+        }
+      },
+      "adopt_unreachable": {
+        "title": "Failed to connect",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "It is disabled, continue",
+          "adopt_menu": "← Go back to the previous choice"
+        }
+      },
+      "adopt_refused": {
+        "title": "The device refused the login",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "It is disabled, continue",
+          "adopt_menu": "← Go back to the previous choice"
+        }
       },
       "adopt_summary": {
-        "title": "Taking over {name}",
+        "title": "Takeover summary",
         "description": "This is what will happen. Nothing has been changed yet.\n\n**Entities taken over: {count}** ({domains}), with their displayed name, their history and their area.\n\n**Automations and scripts to fix afterwards:**\n{calls}\n\nThe action domain changes: `espsomfy_rts.` becomes `espsomfy_rts_enhanced.` (same action name). These automations are not modified; the list will stay in Repairs.\n\n**No equivalent here:**\n{orphans}",
-        "data": {
-          "adopt_drop_orphans": "Also remove the entities with no equivalent",
-          "approve": "I approve the takeover"
+        "menu_options": {
+          "adopt_approve": "I approve the takeover",
+          "adopt_approve_drop": "Also remove the entities with no equivalent",
+          "adopt_menu": "← Go back to the previous choice"
         },
-        "data_description": {
-          "adopt_drop_orphans": "Otherwise they stay in the original integration, unavailable.",
-          "approve": "The entities move to ESPSomfy-RTS Enhanced. The original integration stays installed, with no entity: you will remove it yourself."
+        "menu_option_descriptions": {
+          "adopt_approve": "The entities move to ESPSomfy-RTS Enhanced. The original integration stays installed, with no entity: you will remove it yourself.",
+          "adopt_approve_drop": "I approve the takeover"
         }
       }
     }
@@ -643,7 +674,7 @@
   "issues": {
     "finish_adoption": {
       "title": "Finish taking over {name}",
-      "description": "The entities of {name} have been taken over. Still to do:\n\n1. Fix these automations and scripts: replace `espsomfy_rts.` with `espsomfy_rts_enhanced.` (same action name) and pick the device actions again.\n{calls}\n2. Delete the original entry, now empty: Settings › Devices & services › ESPSomfy RTS › ⋮ › Delete.\n3. Uninstall the original integration in HACS, otherwise it will offer the board again.\n\nThis message goes away by itself once all this is done."
+      "description": "The entities of {name} have been taken over. Still to do:\n\n1. Fix these automations and scripts: replace `espsomfy_rts.` with `espsomfy_rts_enhanced.` (same action name) and pick the device actions again.\n{calls}\n2. Delete the original entry, now empty: Settings › Devices & services › ESPSomfy RTS › ⋮ › Delete.\n3. Uninstall the original integration in HACS, otherwise it will offer the board again.\n\nThis message goes away by itself once steps 1 and 2 are done."
     },
     "origin_firmware": {
       "title": "{name} runs the original firmware {version}",

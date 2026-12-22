@@ -218,7 +218,7 @@ def _write_finish_issue(hass: HomeAssistant, entry: ConfigEntry, origin_id: str,
         translation_key=ISSUE_FINISH,
         translation_placeholders={
             "name": name,
-            "calls": "\n".join(f"- `{c}`" for c in references(hass)) or "-",
+            "calls": "\n".join(f"- `{c}`" for c in references(hass)) or "—",
         },
         data={"origin": origin_id, "name": name},
     )

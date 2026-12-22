@@ -19,9 +19,7 @@
       "invalid_pin": "Érvénytelen PIN-kód",
       "login_error": "Érvénytelen bejelentkezési adatok",
       "too_many_attempts": "Túl sok próbálkozás. Próbáld újra {retry_after} másodperc múlva.",
-      "invalid_login": "Az eszköz elutasította a bejelentkezést",
-      "adopt_origin_active": "Az ESPSomfy RTS integráció még aktív ehhez a panelhez.",
-      "adopt_not_approved": "A folytatáshoz jelölje be a „Jóváhagyom az átvételt” lehetőséget, vagy a megszakításhoz zárja be ezt az ablakot."
+      "invalid_login": "Az eszköz elutasította a bejelentkezést"
     },
     "step": {
       "confirm": {
@@ -78,24 +76,57 @@
         "title": "Ez a panel már be van állítva",
         "description": "A(z) {name} ({host}) eszközt már az eredeti ESPSomfy RTS integráció kezeli, {count} entitással.\n\nItt átveheti az entitásait a nevük, az előzményeik és az irányítópultjai megtartásával, vagy külön is hozzáadhatja a panelt, új entitásokkal.",
         "menu_options": {
-          "adopt_precondition": "Entitásainak átvétele (bármilyen változtatás előtt látja a részleteket és jóváhagyja őket)",
-          "add_apart": "Hozzáadás külön (új entitások; az eredeti integráció érintetlen marad)"
+          "adopt_precondition": "Entitásainak átvétele",
+          "add_apart": "Hozzáadás külön"
+        },
+        "menu_option_descriptions": {
+          "adopt_precondition": "Bármilyen változtatás előtt látja a részleteket és jóváhagyja őket",
+          "add_apart": "Új entitások; az eredeti integráció érintetlen marad"
         }
       },
       "adopt_precondition": {
         "title": "Először tiltsa le az eredeti integrációt",
-        "description": "A Home Assistant nem helyez át használatban lévő entitást. Tiltsa le saját maga a(z) {name} bejegyzést az eredeti integrációban:\n\n1. Beállítások › Eszközök és szolgáltatások › ESPSomfy RTS\n2. {name} ⋮ menü › Letiltás\n\nEzután térjen vissza ide, és küldje el. A letiltás semmit sem töröl: az entitások és előzményeik a jóváhagyásáig megmaradnak."
+        "description": "A Home Assistant nem helyez át használatban lévő entitást. Tiltsa le saját maga a(z) {name} bejegyzést az eredeti integrációban:\n\n1. Beállítások › Eszközök és szolgáltatások › ESPSomfy RTS\n2. {name} ⋮ menü › Letiltás\n\nEzután térjen vissza ide, és folytassa. A letiltás semmit sem töröl: az entitások és előzményeik a jóváhagyásáig megmaradnak.",
+        "menu_options": {
+          "adopt_check": "Letiltva, folytatás",
+          "adopt_menu": "← Vissza az előző választáshoz"
+        }
+      },
+      "adopt_still_active": {
+        "title": "Az ESPSomfy RTS integráció még aktív ehhez a panelhez",
+        "description": "A Home Assistant nem helyez át használatban lévő entitást. Tiltsa le saját maga a(z) {name} bejegyzést az eredeti integrációban:\n\n1. Beállítások › Eszközök és szolgáltatások › ESPSomfy RTS\n2. {name} ⋮ menü › Letiltás\n\nEzután térjen vissza ide, és folytassa. A letiltás semmit sem töröl: az entitások és előzményeik a jóváhagyásáig megmaradnak.",
+        "menu_options": {
+          "adopt_check": "Letiltva, folytatás",
+          "adopt_menu": "← Vissza az előző választáshoz"
+        }
+      },
+      "adopt_unreachable": {
+        "title": "Nem sikerült csatlakozni",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "Letiltva, folytatás",
+          "adopt_menu": "← Vissza az előző választáshoz"
+        }
+      },
+      "adopt_refused": {
+        "title": "Az eszköz elutasította a bejelentkezést",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "Letiltva, folytatás",
+          "adopt_menu": "← Vissza az előző választáshoz"
+        }
       },
       "adopt_summary": {
-        "title": "{name} átvétele",
+        "title": "Az átvétel összefoglalása",
         "description": "Ez fog történni. Még semmi sem változott.\n\n**Átvett entitások: {count}** ({domains}), a megjelenített nevükkel, előzményeikkel és területükkel.\n\n**Utána javítandó automatizálások és szkriptek:**\n{calls}\n\nA műveletek tartománya megváltozik: `espsomfy_rts.` helyett `espsomfy_rts_enhanced.` (azonos műveletnév). Ezek az automatizálások nem módosulnak; a lista a Javítások között marad.\n\n**Itt nincs megfelelője:**\n{orphans}",
-        "data": {
-          "adopt_drop_orphans": "A megfelelő nélküli entitások eltávolítása is",
-          "approve": "Jóváhagyom az átvételt"
+        "menu_options": {
+          "adopt_approve": "Jóváhagyom az átvételt",
+          "adopt_approve_drop": "A megfelelő nélküli entitások eltávolítása is",
+          "adopt_menu": "← Vissza az előző választáshoz"
         },
-        "data_description": {
-          "adopt_drop_orphans": "Különben az eredeti integrációban maradnak, nem elérhető állapotban.",
-          "approve": "Az entitások az ESPSomfy-RTS Enhanced alá kerülnek. Az eredeti integráció entitások nélkül telepítve marad: Ön távolítja el."
+        "menu_option_descriptions": {
+          "adopt_approve": "Az entitások az ESPSomfy-RTS Enhanced alá kerülnek. Az eredeti integráció entitások nélkül telepítve marad: Ön távolítja el.",
+          "adopt_approve_drop": "Jóváhagyom az átvételt"
         }
       }
     }
@@ -643,7 +674,7 @@
   "issues": {
     "finish_adoption": {
       "title": "{name} átvételének befejezése",
-      "description": "A(z) {name} entitásai átvételre kerültek. Hátravan:\n\n1. Ezeknek az automatizálásoknak és szkripteknek a javítása: cserélje az `espsomfy_rts.` előtagot `espsomfy_rts_enhanced.` előtagra (azonos műveletnév), és válassza ki újra az eszközműveleteket.\n{calls}\n2. Az eredeti, immár üres bejegyzés törlése: Beállítások › Eszközök és szolgáltatások › ESPSomfy RTS › ⋮ › Törlés.\n3. Az eredeti integráció eltávolítása a HACS-ban, különben újra felajánlja a panelt.\n\nEz az üzenet magától eltűnik, ha minden kész."
+      "description": "A(z) {name} entitásai átvételre kerültek. Hátravan:\n\n1. Ezeknek az automatizálásoknak és szkripteknek a javítása: cserélje az `espsomfy_rts.` előtagot `espsomfy_rts_enhanced.` előtagra (azonos műveletnév), és válassza ki újra az eszközműveleteket.\n{calls}\n2. Az eredeti, immár üres bejegyzés törlése: Beállítások › Eszközök és szolgáltatások › ESPSomfy RTS › ⋮ › Törlés.\n3. Az eredeti integráció eltávolítása a HACS-ban, különben újra felajánlja a panelt.\n\nEz az üzenet magától eltűnik, ha az 1. és a 2. pont kész."
     },
     "origin_firmware": {
       "title": "{name} az eredeti {version} firmware-t futtatja",

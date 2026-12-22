@@ -19,9 +19,7 @@
       "invalid_pin": "Codice PIN non valido",
       "login_error": "Credenziali di accesso non valide",
       "too_many_attempts": "Troppi tentativi. Riprova tra {retry_after} secondi.",
-      "invalid_login": "Il dispositivo ha rifiutato l'accesso",
-      "adopt_origin_active": "L'integrazione ESPSomfy RTS è ancora attiva per questa scheda.",
-      "adopt_not_approved": "Spunta «Approvo la ripresa» per continuare, o chiudi questa finestra per annullare."
+      "invalid_login": "Il dispositivo ha rifiutato l'accesso"
     },
     "step": {
       "confirm": {
@@ -78,24 +76,57 @@
         "title": "Questa scheda è già configurata",
         "description": "{name} ({host}) è già gestita dall'integrazione originale ESPSomfy RTS, con {count} entità.\n\nPuoi riprendere qui le sue entità, mantenendo nomi, cronologia e plance, oppure aggiungere la scheda a parte, con nuove entità.",
         "menu_options": {
-          "adopt_precondition": "Riprendere le sue entità (vedrai i dettagli e li approverai prima di qualsiasi modifica)",
-          "add_apart": "Aggiungerla a parte (nuove entità; l'integrazione originale non viene toccata)"
+          "adopt_precondition": "Riprendere le sue entità",
+          "add_apart": "Aggiungerla a parte"
+        },
+        "menu_option_descriptions": {
+          "adopt_precondition": "Vedrai i dettagli e li approverai prima di qualsiasi modifica",
+          "add_apart": "Nuove entità; l'integrazione originale non viene toccata"
         }
       },
       "adopt_precondition": {
         "title": "Disattiva prima l'integrazione originale",
-        "description": "Home Assistant non sposta un'entità in uso. Disattiva tu stesso la voce {name} nell'integrazione originale:\n\n1. Impostazioni › Dispositivi e servizi › ESPSomfy RTS\n2. Menu ⋮ di {name} › Disattiva\n\nTorna qui e conferma. Disattivare non elimina nulla: entità e cronologia restano fino alla tua approvazione."
+        "description": "Home Assistant non sposta un'entità in uso. Disattiva tu stesso la voce {name} nell'integrazione originale:\n\n1. Impostazioni › Dispositivi e servizi › ESPSomfy RTS\n2. Menu ⋮ di {name} › Disattiva\n\nTorna qui e continua. Disattivare non elimina nulla: entità e cronologia restano fino alla tua approvazione.",
+        "menu_options": {
+          "adopt_check": "È disattivata, continua",
+          "adopt_menu": "← Torna alla scelta precedente"
+        }
+      },
+      "adopt_still_active": {
+        "title": "L'integrazione ESPSomfy RTS è ancora attiva per questa scheda",
+        "description": "Home Assistant non sposta un'entità in uso. Disattiva tu stesso la voce {name} nell'integrazione originale:\n\n1. Impostazioni › Dispositivi e servizi › ESPSomfy RTS\n2. Menu ⋮ di {name} › Disattiva\n\nTorna qui e continua. Disattivare non elimina nulla: entità e cronologia restano fino alla tua approvazione.",
+        "menu_options": {
+          "adopt_check": "È disattivata, continua",
+          "adopt_menu": "← Torna alla scelta precedente"
+        }
+      },
+      "adopt_unreachable": {
+        "title": "Connessione non riuscita",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "È disattivata, continua",
+          "adopt_menu": "← Torna alla scelta precedente"
+        }
+      },
+      "adopt_refused": {
+        "title": "Il dispositivo ha rifiutato l'accesso",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "È disattivata, continua",
+          "adopt_menu": "← Torna alla scelta precedente"
+        }
       },
       "adopt_summary": {
-        "title": "Ripresa di {name}",
+        "title": "Riepilogo della ripresa",
         "description": "Ecco cosa succederà. Non è ancora stato modificato nulla.\n\n**Entità riprese: {count}** ({domains}), con nome visualizzato, cronologia e area.\n\n**Automazioni e script da correggere dopo:**\n{calls}\n\nIl dominio delle azioni cambia: `espsomfy_rts.` diventa `espsomfy_rts_enhanced.` (stesso nome di azione). Queste automazioni non vengono modificate; l'elenco resterà in Riparazioni.\n\n**Senza equivalente qui:**\n{orphans}",
-        "data": {
-          "adopt_drop_orphans": "Rimuovi anche le entità senza equivalente",
-          "approve": "Approvo la ripresa"
+        "menu_options": {
+          "adopt_approve": "Approvo la ripresa",
+          "adopt_approve_drop": "Rimuovi anche le entità senza equivalente",
+          "adopt_menu": "← Torna alla scelta precedente"
         },
-        "data_description": {
-          "adopt_drop_orphans": "Altrimenti restano nell'integrazione originale, non disponibili.",
-          "approve": "Le entità passano a ESPSomfy-RTS Enhanced. L'integrazione originale resta installata, senza entità: la rimuoverai tu stesso."
+        "menu_option_descriptions": {
+          "adopt_approve": "Le entità passano a ESPSomfy-RTS Enhanced. L'integrazione originale resta installata, senza entità: la rimuoverai tu stesso.",
+          "adopt_approve_drop": "Approvo la ripresa"
         }
       }
     }
@@ -643,7 +674,7 @@
   "issues": {
     "finish_adoption": {
       "title": "Completa la ripresa di {name}",
-      "description": "Le entità di {name} sono state riprese. Resta da fare:\n\n1. Correggere queste automazioni e script: sostituisci `espsomfy_rts.` con `espsomfy_rts_enhanced.` (stesso nome di azione) e riscegli le azioni del dispositivo.\n{calls}\n2. Eliminare la voce originale, ora vuota: Impostazioni › Dispositivi e servizi › ESPSomfy RTS › ⋮ › Elimina.\n3. Disinstallare l'integrazione originale in HACS, altrimenti riproporrà la scheda.\n\nQuesto messaggio scompare da solo una volta fatto tutto."
+      "description": "Le entità di {name} sono state riprese. Resta da fare:\n\n1. Correggere queste automazioni e script: sostituisci `espsomfy_rts.` con `espsomfy_rts_enhanced.` (stesso nome di azione) e riscegli le azioni del dispositivo.\n{calls}\n2. Eliminare la voce originale, ora vuota: Impostazioni › Dispositivi e servizi › ESPSomfy RTS › ⋮ › Elimina.\n3. Disinstallare l'integrazione originale in HACS, altrimenti riproporrà la scheda.\n\nQuesto messaggio scompare da solo una volta fatti i punti 1 e 2."
     },
     "origin_firmware": {
       "title": "{name} usa il firmware originale {version}",

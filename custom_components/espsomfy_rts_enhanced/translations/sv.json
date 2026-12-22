@@ -19,9 +19,7 @@
       "invalid_pin": "Ogiltig PIN-kod",
       "login_error": "Ogiltiga inloggningsuppgifter",
       "too_many_attempts": "För många försök. Försök igen om {retry_after} sekunder.",
-      "invalid_login": "Enheten nekade inloggningen",
-      "adopt_origin_active": "Integrationen ESPSomfy RTS är fortfarande aktiv för det här kortet.",
-      "adopt_not_approved": "Kryssa i \"Jag godkänner övertagandet\" för att fortsätta, eller stäng fönstret för att avbryta."
+      "invalid_login": "Enheten nekade inloggningen"
     },
     "step": {
       "confirm": {
@@ -78,24 +76,57 @@
         "title": "Det här kortet är redan konfigurerat",
         "description": "{name} ({host}) hanteras redan av den ursprungliga integrationen ESPSomfy RTS, med {count} entiteter.\n\nDu kan ta över dess entiteter här och behålla namn, historik och instrumentpaneler, eller lägga till kortet separat med nya entiteter.",
         "menu_options": {
-          "adopt_precondition": "Ta över dess entiteter (du ser detaljerna och godkänner dem innan något ändras)",
-          "add_apart": "Lägg till separat (nya entiteter; den ursprungliga integrationen lämnas orörd)"
+          "adopt_precondition": "Ta över dess entiteter",
+          "add_apart": "Lägg till separat"
+        },
+        "menu_option_descriptions": {
+          "adopt_precondition": "Du ser detaljerna och godkänner dem innan något ändras",
+          "add_apart": "Nya entiteter; den ursprungliga integrationen lämnas orörd"
         }
       },
       "adopt_precondition": {
         "title": "Inaktivera först den ursprungliga integrationen",
-        "description": "Home Assistant flyttar inte en entitet som används. Inaktivera själv posten {name} i den ursprungliga integrationen:\n\n1. Inställningar › Enheter och tjänster › ESPSomfy RTS\n2. Menyn ⋮ för {name} › Inaktivera\n\nKom sedan tillbaka hit och skicka. Att inaktivera raderar ingenting: entiteter och historik finns kvar tills du godkänner."
+        "description": "Home Assistant flyttar inte en entitet som används. Inaktivera själv posten {name} i den ursprungliga integrationen:\n\n1. Inställningar › Enheter och tjänster › ESPSomfy RTS\n2. Menyn ⋮ för {name} › Inaktivera\n\nKom sedan tillbaka hit och fortsätt. Att inaktivera raderar ingenting: entiteter och historik finns kvar tills du godkänner.",
+        "menu_options": {
+          "adopt_check": "Den är inaktiverad, fortsätt",
+          "adopt_menu": "← Tillbaka till föregående val"
+        }
+      },
+      "adopt_still_active": {
+        "title": "Integrationen ESPSomfy RTS är fortfarande aktiv för det här kortet",
+        "description": "Home Assistant flyttar inte en entitet som används. Inaktivera själv posten {name} i den ursprungliga integrationen:\n\n1. Inställningar › Enheter och tjänster › ESPSomfy RTS\n2. Menyn ⋮ för {name} › Inaktivera\n\nKom sedan tillbaka hit och fortsätt. Att inaktivera raderar ingenting: entiteter och historik finns kvar tills du godkänner.",
+        "menu_options": {
+          "adopt_check": "Den är inaktiverad, fortsätt",
+          "adopt_menu": "← Tillbaka till föregående val"
+        }
+      },
+      "adopt_unreachable": {
+        "title": "Det gick inte att ansluta",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "Den är inaktiverad, fortsätt",
+          "adopt_menu": "← Tillbaka till föregående val"
+        }
+      },
+      "adopt_refused": {
+        "title": "Enheten nekade inloggningen",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "Den är inaktiverad, fortsätt",
+          "adopt_menu": "← Tillbaka till föregående val"
+        }
       },
       "adopt_summary": {
-        "title": "Övertagande av {name}",
-        "description": "Det här kommer att hända. Inget har ändrats ännu.\n\n**Övertagna entiteter: {count}** ({domains}), med visat namn, historik och område.\n\n**Automationer och skript att rätta efteråt:**\n{calls}\n\nÅtgärdsdomänen ändras: `espsomfy_rts.` blir `espsomfy_rts_enhanced.` (samma åtgärdsnamn). Dessa automationer ändras inte; listan finns kvar under Reparationer.\n\n**Utan motsvarighet här:**\n{orphans}",
-        "data": {
-          "adopt_drop_orphans": "Ta också bort entiteterna utan motsvarighet",
-          "approve": "Jag godkänner övertagandet"
+        "title": "Sammanfattning av övertagandet",
+        "description": "Det här kommer att hända. Inget har ändrats ännu.\n\n**Övertagna entiteter: {count}** ({domains}), med visat namn, historik och område.\n\n**Automationer och skript att rätta efteråt:**\n{calls}\n\nÅtgärdsdomänen ändras: `espsomfy_rts.` blir `espsomfy_rts_enhanced.` (samma åtgärdsnamn). Dessa automationer ändras inte; listan finns kvar under Lagningar.\n\n**Utan motsvarighet här:**\n{orphans}",
+        "menu_options": {
+          "adopt_approve": "Jag godkänner övertagandet",
+          "adopt_approve_drop": "Ta också bort entiteterna utan motsvarighet",
+          "adopt_menu": "← Tillbaka till föregående val"
         },
-        "data_description": {
-          "adopt_drop_orphans": "Annars stannar de i den ursprungliga integrationen, otillgängliga.",
-          "approve": "Entiteterna flyttas till ESPSomfy-RTS Enhanced. Den ursprungliga integrationen förblir installerad utan entiteter: du tar bort den själv."
+        "menu_option_descriptions": {
+          "adopt_approve": "Entiteterna flyttas till ESPSomfy-RTS Enhanced. Den ursprungliga integrationen förblir installerad utan entiteter: du tar bort den själv.",
+          "adopt_approve_drop": "Jag godkänner övertagandet"
         }
       }
     }
@@ -643,7 +674,7 @@
   "issues": {
     "finish_adoption": {
       "title": "Slutför övertagandet av {name}",
-      "description": "Entiteterna från {name} har tagits över. Kvar att göra:\n\n1. Rätta dessa automationer och skript: ersätt `espsomfy_rts.` med `espsomfy_rts_enhanced.` (samma åtgärdsnamn) och välj enhetsåtgärderna igen.\n{calls}\n2. Ta bort den ursprungliga, nu tomma posten: Inställningar › Enheter och tjänster › ESPSomfy RTS › ⋮ › Ta bort.\n3. Avinstallera den ursprungliga integrationen i HACS, annars föreslår den kortet igen.\n\nMeddelandet försvinner av sig självt när allt är klart."
+      "description": "Entiteterna från {name} har tagits över. Kvar att göra:\n\n1. Rätta dessa automationer och skript: ersätt `espsomfy_rts.` med `espsomfy_rts_enhanced.` (samma åtgärdsnamn) och välj enhetsåtgärderna igen.\n{calls}\n2. Ta bort den ursprungliga, nu tomma posten: Inställningar › Enheter och tjänster › ESPSomfy RTS › ⋮ › Ta bort.\n3. Avinstallera den ursprungliga integrationen i HACS, annars föreslår den kortet igen.\n\nMeddelandet försvinner av sig självt när punkt 1 och 2 är klara."
     },
     "origin_firmware": {
       "title": "{name} kör den ursprungliga firmwaren {version}",

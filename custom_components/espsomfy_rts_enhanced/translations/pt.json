@@ -19,9 +19,7 @@
       "invalid_pin": "Código PIN inválido",
       "login_error": "Credenciais de acesso inválidas",
       "too_many_attempts": "Demasiadas tentativas. Tente novamente dentro de {retry_after} s.",
-      "invalid_login": "O dispositivo recusou o início de sessão",
-      "adopt_origin_active": "A integração ESPSomfy RTS ainda está ativa para esta placa.",
-      "adopt_not_approved": "Marque «Aprovo a retoma» para continuar, ou feche esta janela para cancelar."
+      "invalid_login": "O dispositivo recusou o início de sessão"
     },
     "step": {
       "confirm": {
@@ -78,24 +76,57 @@
         "title": "Esta placa já está configurada",
         "description": "{name} ({host}) já é gerida pela integração original ESPSomfy RTS, com {count} entidades.\n\nPode retomar aqui as suas entidades, mantendo os nomes, o histórico e os painéis, ou adicionar a placa à parte, com entidades novas.",
         "menu_options": {
-          "adopt_precondition": "Retomar as suas entidades (verá o detalhe e aprová-lo-á antes de qualquer alteração)",
-          "add_apart": "Adicioná-la à parte (entidades novas; a integração original não é alterada)"
+          "adopt_precondition": "Retomar as suas entidades",
+          "add_apart": "Adicioná-la à parte"
+        },
+        "menu_option_descriptions": {
+          "adopt_precondition": "Verá o detalhe e aprová-lo-á antes de qualquer alteração",
+          "add_apart": "Entidades novas; a integração original não é alterada"
         }
       },
       "adopt_precondition": {
         "title": "Desative primeiro a integração original",
-        "description": "O Home Assistant não move uma entidade em serviço. Desative você mesmo a entrada de {name} na integração original:\n\n1. Definições › Dispositivos e serviços › ESPSomfy RTS\n2. Menu ⋮ de {name} › Desativar\n\nVolte aqui e submeta. Desativar não apaga nada: as entidades e o histórico ficam até à sua aprovação."
+        "description": "O Home Assistant não move uma entidade em serviço. Desative você mesmo a entrada de {name} na integração original:\n\n1. Definições › Dispositivos e serviços › ESPSomfy RTS\n2. Menu ⋮ de {name} › Desativar\n\nVolte aqui e continue. Desativar não apaga nada: as entidades e o histórico ficam até à sua aprovação.",
+        "menu_options": {
+          "adopt_check": "Está desativada, continuar",
+          "adopt_menu": "← Voltar à escolha anterior"
+        }
+      },
+      "adopt_still_active": {
+        "title": "A integração ESPSomfy RTS ainda está ativa para esta placa",
+        "description": "O Home Assistant não move uma entidade em serviço. Desative você mesmo a entrada de {name} na integração original:\n\n1. Definições › Dispositivos e serviços › ESPSomfy RTS\n2. Menu ⋮ de {name} › Desativar\n\nVolte aqui e continue. Desativar não apaga nada: as entidades e o histórico ficam até à sua aprovação.",
+        "menu_options": {
+          "adopt_check": "Está desativada, continuar",
+          "adopt_menu": "← Voltar à escolha anterior"
+        }
+      },
+      "adopt_unreachable": {
+        "title": "Falha na ligação",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "Está desativada, continuar",
+          "adopt_menu": "← Voltar à escolha anterior"
+        }
+      },
+      "adopt_refused": {
+        "title": "O dispositivo recusou o início de sessão",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "Está desativada, continuar",
+          "adopt_menu": "← Voltar à escolha anterior"
+        }
       },
       "adopt_summary": {
-        "title": "Retoma de {name}",
-        "description": "Eis o que vai acontecer. Ainda nada foi alterado.\n\n**Entidades retomadas: {count}** ({domains}), com o nome apresentado, o histórico e a área.\n\n**Automatizações e scripts a corrigir depois:**\n{calls}\n\nO domínio das ações muda: `espsomfy_rts.` passa a `espsomfy_rts_enhanced.` (mesmo nome de ação). Estas automatizações não são alteradas; a lista ficará em Reparações.\n\n**Sem equivalente aqui:**\n{orphans}",
-        "data": {
-          "adopt_drop_orphans": "Remover também as entidades sem equivalente",
-          "approve": "Aprovo a retoma"
+        "title": "Resumo da retoma",
+        "description": "Eis o que vai acontecer. Ainda nada foi alterado.\n\n**Entidades retomadas: {count}** ({domains}), com o nome apresentado, o histórico e a área.\n\n**Automatizações e scripts a corrigir depois:**\n{calls}\n\nO domínio das ações muda: `espsomfy_rts.` passa a `espsomfy_rts_enhanced.` (mesmo nome de ação). Estas automatizações não são alteradas; a lista ficará num aviso do Home Assistant.\n\n**Sem equivalente aqui:**\n{orphans}",
+        "menu_options": {
+          "adopt_approve": "Aprovo a retoma",
+          "adopt_approve_drop": "Remover também as entidades sem equivalente",
+          "adopt_menu": "← Voltar à escolha anterior"
         },
-        "data_description": {
-          "adopt_drop_orphans": "Caso contrário, ficam na integração original, indisponíveis.",
-          "approve": "As entidades passam para ESPSomfy-RTS Enhanced. A integração original fica instalada, sem entidades: será você a removê-la."
+        "menu_option_descriptions": {
+          "adopt_approve": "As entidades passam para ESPSomfy-RTS Enhanced. A integração original fica instalada, sem entidades: será você a removê-la.",
+          "adopt_approve_drop": "Aprovo a retoma"
         }
       }
     }
@@ -643,7 +674,7 @@
   "issues": {
     "finish_adoption": {
       "title": "Concluir a retoma de {name}",
-      "description": "As entidades de {name} foram retomadas. Falta:\n\n1. Corrigir estas automatizações e scripts: substitua `espsomfy_rts.` por `espsomfy_rts_enhanced.` (mesmo nome de ação) e volte a escolher as ações de dispositivo.\n{calls}\n2. Apagar a entrada original, agora vazia: Definições › Dispositivos e serviços › ESPSomfy RTS › ⋮ › Apagar.\n3. Desinstalar a integração original no HACS, senão voltará a propor a placa.\n\nEsta mensagem desaparece sozinha quando tudo estiver feito."
+      "description": "As entidades de {name} foram retomadas. Falta:\n\n1. Corrigir estas automatizações e scripts: substitua `espsomfy_rts.` por `espsomfy_rts_enhanced.` (mesmo nome de ação) e volte a escolher as ações de dispositivo.\n{calls}\n2. Apagar a entrada original, agora vazia: Definições › Dispositivos e serviços › ESPSomfy RTS › ⋮ › Apagar.\n3. Desinstalar a integração original no HACS, senão voltará a propor a placa.\n\nEsta mensagem desaparece sozinha quando os pontos 1 e 2 estiverem feitos."
     },
     "origin_firmware": {
       "title": "{name} usa o firmware original {version}",

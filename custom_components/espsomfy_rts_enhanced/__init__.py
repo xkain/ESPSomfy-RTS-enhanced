@@ -2,17 +2,25 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from enum import IntFlag
 import logging
 import re
+from typing import Any
 
 from homeassistant.config_entries import SIGNAL_CONFIG_ENTRY_CHANGED, ConfigEntry
-from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, EVENT_HOMEASSISTANT_STOP
-from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.const import (
+    EVENT_CALL_SERVICE,
+    EVENT_HOMEASSISTANT_STARTED,
+    EVENT_HOMEASSISTANT_STOP,
+    SERVICE_RELOAD,
+)
+from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntry
 from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
+from homeassistant.helpers.event import async_call_later
 
 from .const import (
     CONF_BACKUP_AT,
@@ -123,9 +131,43 @@ def _async_follow_finish_issue(hass: HomeAssistant, entry: ConfigEntry) -> None:
     def _refresh(*_: object) -> None:
         async_refresh_finish_issue(hass, entry)
 
+    # Home Assistant fires nothing once scripts are reloaded, nor when a script or an
+    # automation is deleted: look again shortly after.
+    cancel_later: CALLBACK_TYPE | None = None
+
+    @callback
+    def _cancel_later() -> None:
+        nonlocal cancel_later
+        if cancel_later is not None:
+            cancel_later()
+            cancel_later = None
+
+    @callback
+    def _refresh_later(_: Event) -> None:
+        nonlocal cancel_later
+        _cancel_later()
+        cancel_later = async_call_later(hass, 5, _refresh)
+
+    @callback
+    def _script_reload(data: Mapping[str, Any]) -> bool:
+        return data["domain"] == "script" and data["service"] == SERVICE_RELOAD
+
+    @callback
+    def _removed(data: Mapping[str, Any]) -> bool:
+        return data["action"] == "remove" and data["entity_id"].startswith(
+            ("automation.", "script.")
+        )
+
     _refresh()
-    for event in (EVENT_HOMEASSISTANT_STARTED, "automation_reloaded", "script_reloaded"):
+    for event in (EVENT_HOMEASSISTANT_STARTED, "automation_reloaded"):
         entry.async_on_unload(hass.bus.async_listen(event, _refresh))
+    entry.async_on_unload(
+        hass.bus.async_listen(EVENT_CALL_SERVICE, _refresh_later, event_filter=_script_reload)
+    )
+    entry.async_on_unload(
+        hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, _refresh_later, event_filter=_removed)
+    )
+    entry.async_on_unload(_cancel_later)
     entry.async_on_unload(
         async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, _refresh)
     )

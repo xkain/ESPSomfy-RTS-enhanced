@@ -19,9 +19,7 @@
       "invalid_pin": "Ugyldig PIN-kode",
       "login_error": "Ugyldige loginoplysninger",
       "too_many_attempts": "For mange forsøg. Prøv igen om {retry_after} sekunder.",
-      "invalid_login": "Enheden afviste login",
-      "adopt_origin_active": "Integrationen ESPSomfy RTS er stadig aktiv for dette kort.",
-      "adopt_not_approved": "Sæt hak i \"Jeg godkender overtagelsen\" for at fortsætte, eller luk vinduet for at annullere."
+      "invalid_login": "Enheden afviste login"
     },
     "step": {
       "confirm": {
@@ -78,24 +76,57 @@
         "title": "Dette kort er allerede sat op",
         "description": "{name} ({host}) håndteres allerede af den oprindelige integration ESPSomfy RTS, med {count} enheder.\n\nDu kan overtage dens enheder her og beholde navne, historik og dashboards, eller tilføje kortet separat med nye enheder.",
         "menu_options": {
-          "adopt_precondition": "Overtag dens enheder (du ser detaljerne og godkender dem, før noget ændres)",
-          "add_apart": "Tilføj separat (nye enheder; den oprindelige integration røres ikke)"
+          "adopt_precondition": "Overtag dens enheder",
+          "add_apart": "Tilføj separat"
+        },
+        "menu_option_descriptions": {
+          "adopt_precondition": "Du ser detaljerne og godkender dem, før noget ændres",
+          "add_apart": "Nye enheder; den oprindelige integration røres ikke"
         }
       },
       "adopt_precondition": {
         "title": "Deaktiver først den oprindelige integration",
-        "description": "Home Assistant flytter ikke en enhed, der er i brug. Deaktiver selv posten {name} i den oprindelige integration:\n\n1. Indstillinger › Enheder og tjenester › ESPSomfy RTS\n2. Menuen ⋮ for {name} › Deaktiver\n\nKom så tilbage hertil og indsend. Deaktivering sletter intet: enheder og historik bliver, indtil du godkender."
+        "description": "Home Assistant flytter ikke en enhed, der er i brug. Deaktiver selv posten {name} i den oprindelige integration:\n\n1. Indstillinger › Enheder og tjenester › ESPSomfy RTS\n2. Menuen ⋮ for {name} › Deaktiver\n\nKom så tilbage hertil og fortsæt. Deaktivering sletter intet: enheder og historik bliver, indtil du godkender.",
+        "menu_options": {
+          "adopt_check": "Den er deaktiveret, fortsæt",
+          "adopt_menu": "← Tilbage til det forrige valg"
+        }
+      },
+      "adopt_still_active": {
+        "title": "Integrationen ESPSomfy RTS er stadig aktiv for dette kort",
+        "description": "Home Assistant flytter ikke en enhed, der er i brug. Deaktiver selv posten {name} i den oprindelige integration:\n\n1. Indstillinger › Enheder og tjenester › ESPSomfy RTS\n2. Menuen ⋮ for {name} › Deaktiver\n\nKom så tilbage hertil og fortsæt. Deaktivering sletter intet: enheder og historik bliver, indtil du godkender.",
+        "menu_options": {
+          "adopt_check": "Den er deaktiveret, fortsæt",
+          "adopt_menu": "← Tilbage til det forrige valg"
+        }
+      },
+      "adopt_unreachable": {
+        "title": "Kunne ikke oprette forbindelse",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "Den er deaktiveret, fortsæt",
+          "adopt_menu": "← Tilbage til det forrige valg"
+        }
+      },
+      "adopt_refused": {
+        "title": "Enheden afviste login",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "Den er deaktiveret, fortsæt",
+          "adopt_menu": "← Tilbage til det forrige valg"
+        }
       },
       "adopt_summary": {
-        "title": "Overtagelse af {name}",
+        "title": "Oversigt over overtagelsen",
         "description": "Dette vil ske. Intet er ændret endnu.\n\n**Overtagne enheder: {count}** ({domains}), med viste navn, historik og område.\n\n**Automatiseringer og scripts der skal rettes bagefter:**\n{calls}\n\nHandlingsdomænet ændres: `espsomfy_rts.` bliver til `espsomfy_rts_enhanced.` (samme handlingsnavn). Disse automatiseringer ændres ikke; listen bliver under Reparationer.\n\n**Uden modstykke her:**\n{orphans}",
-        "data": {
-          "adopt_drop_orphans": "Fjern også enhederne uden modstykke",
-          "approve": "Jeg godkender overtagelsen"
+        "menu_options": {
+          "adopt_approve": "Jeg godkender overtagelsen",
+          "adopt_approve_drop": "Fjern også enhederne uden modstykke",
+          "adopt_menu": "← Tilbage til det forrige valg"
         },
-        "data_description": {
-          "adopt_drop_orphans": "Ellers bliver de i den oprindelige integration, utilgængelige.",
-          "approve": "Enhederne flyttes til ESPSomfy-RTS Enhanced. Den oprindelige integration forbliver installeret uden enheder: du fjerner den selv."
+        "menu_option_descriptions": {
+          "adopt_approve": "Enhederne flyttes til ESPSomfy-RTS Enhanced. Den oprindelige integration forbliver installeret uden enheder: du fjerner den selv.",
+          "adopt_approve_drop": "Jeg godkender overtagelsen"
         }
       }
     }
@@ -643,7 +674,7 @@
   "issues": {
     "finish_adoption": {
       "title": "Afslut overtagelsen af {name}",
-      "description": "Enhederne fra {name} er overtaget. Tilbage:\n\n1. Ret disse automatiseringer og scripts: erstat `espsomfy_rts.` med `espsomfy_rts_enhanced.` (samme handlingsnavn) og vælg enhedshandlingerne igen.\n{calls}\n2. Slet den oprindelige, nu tomme post: Indstillinger › Enheder og tjenester › ESPSomfy RTS › ⋮ › Slet.\n3. Afinstaller den oprindelige integration i HACS, ellers foreslår den kortet igen.\n\nDenne besked forsvinder af sig selv, når alt er gjort."
+      "description": "Enhederne fra {name} er overtaget. Tilbage:\n\n1. Ret disse automatiseringer og scripts: erstat `espsomfy_rts.` med `espsomfy_rts_enhanced.` (samme handlingsnavn) og vælg enhedshandlingerne igen.\n{calls}\n2. Slet den oprindelige, nu tomme post: Indstillinger › Enheder og tjenester › ESPSomfy RTS › ⋮ › Slet.\n3. Afinstaller den oprindelige integration i HACS, ellers foreslår den kortet igen.\n\nDenne besked forsvinder af sig selv, når punkt 1 og 2 er gjort."
     },
     "origin_firmware": {
       "title": "{name} kører den oprindelige firmware {version}",

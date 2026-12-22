@@ -8,7 +8,7 @@
       "wrong_device": "Cette adresse répond pour un autre appareil ESPSomfy-RTS",
       "already_configured": "Cet appareil est déjà configuré",
       "already_in_progress": "La configuration de cet appareil est déjà en cours",
-      "adopt_origin_gone": "L'entrée de l'intégration d'origine a été supprimée entre-temps : ajoutez la carte normalement."
+      "adopt_origin_gone": "L'entrée de l'intégration d'origine a été supprimée entre-temps : ajoutez l'appareil normalement."
     },
     "error": {
       "cannot_connect": "Échec de la connexion",
@@ -19,9 +19,7 @@
       "invalid_pin": "Code PIN invalide",
       "login_error": "Identifiant invalide",
       "too_many_attempts": "Trop de tentatives. Réessayez dans {retry_after} secondes.",
-      "invalid_login": "L'appareil a refusé la connexion",
-      "adopt_origin_active": "L'intégration ESPSomfy RTS est encore active pour cette carte.",
-      "adopt_not_approved": "Cochez « J'approuve la reprise » pour continuer, ou fermez cette fenêtre pour annuler."
+      "invalid_login": "L'appareil a refusé la connexion"
     },
     "step": {
       "confirm": {
@@ -75,27 +73,60 @@
         "title": "Reconfigurer ESPSomfy-RTS"
       },
       "adopt_menu": {
-        "title": "Cette carte est déjà configurée",
-        "description": "{name} ({host}) est déjà gérée par l'intégration ESPSomfy RTS d'origine, avec {count} entités.\n\nVous pouvez reprendre ses entités ici, en gardant leurs noms, leur historique et vos tableaux de bord, ou ajouter la carte à part, avec de nouvelles entités.",
+        "title": "Cet appareil est déjà configuré",
+        "description": "{name} ({host}) est déjà géré par l'intégration ESPSomfy RTS d'origine, avec {count} entités.\n\nVous pouvez reprendre ses entités ici, en gardant leurs noms, leur historique et vos tableaux de bord, ou ajouter l'appareil à part, avec de nouvelles entités.",
         "menu_options": {
-          "adopt_precondition": "Reprendre ses entités (vous verrez le détail et l'approuverez avant tout changement)",
-          "add_apart": "L'ajouter à part (nouvelles entités ; l'intégration d'origine n'est pas touchée)"
+          "adopt_precondition": "Reprendre ses entités",
+          "add_apart": "L'ajouter à part"
+        },
+        "menu_option_descriptions": {
+          "adopt_precondition": "Vous verrez le détail et l'approuverez avant tout changement",
+          "add_apart": "Nouvelles entités ; l'intégration d'origine n'est pas touchée"
         }
       },
       "adopt_precondition": {
         "title": "Désactiver d'abord l'intégration d'origine",
-        "description": "Home Assistant ne déplace pas une entité en service. Désactivez vous-même l'entrée de {name} dans l'intégration d'origine :\n\n1. Paramètres › Appareils et services › ESPSomfy RTS\n2. Menu ⋮ de {name} › Désactiver\n\nRevenez ici et validez. Désactiver ne supprime rien : les entités et leur historique restent en place jusqu'à votre approbation."
+        "description": "Home Assistant ne déplace pas une entité en service. Désactivez vous-même l'entrée de {name} dans l'intégration d'origine :\n\n1. Paramètres › Appareils et services › ESPSomfy RTS\n2. Menu ⋮ de {name} › Désactiver\n\nRevenez ici et continuez. Désactiver ne supprime rien : les entités et leur historique restent en place jusqu'à votre approbation.",
+        "menu_options": {
+          "adopt_check": "C'est désactivé, continuer",
+          "adopt_menu": "← Revenir au choix précédent"
+        }
+      },
+      "adopt_still_active": {
+        "title": "L'intégration ESPSomfy RTS est encore active pour cet appareil",
+        "description": "Home Assistant ne déplace pas une entité en service. Désactivez vous-même l'entrée de {name} dans l'intégration d'origine :\n\n1. Paramètres › Appareils et services › ESPSomfy RTS\n2. Menu ⋮ de {name} › Désactiver\n\nRevenez ici et continuez. Désactiver ne supprime rien : les entités et leur historique restent en place jusqu'à votre approbation.",
+        "menu_options": {
+          "adopt_check": "C'est désactivé, continuer",
+          "adopt_menu": "← Revenir au choix précédent"
+        }
+      },
+      "adopt_unreachable": {
+        "title": "Échec de la connexion",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "C'est désactivé, continuer",
+          "adopt_menu": "← Revenir au choix précédent"
+        }
+      },
+      "adopt_refused": {
+        "title": "L'appareil a refusé la connexion",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "C'est désactivé, continuer",
+          "adopt_menu": "← Revenir au choix précédent"
+        }
       },
       "adopt_summary": {
-        "title": "Reprise de {name}",
-        "description": "Voici ce qui va se passer. Rien n'a encore été modifié.\n\n**Entités reprises : {count}** ({domains}), avec leur nom affiché, leur historique et leur pièce.\n\n**Automatisations et scripts à corriger ensuite :**\n{calls}\n\nLe domaine des actions change : `espsomfy_rts.` devient `espsomfy_rts_enhanced.` (même nom d'action). Ces automatisations ne sont pas modifiées ; la liste vous restera dans Réparations.\n\n**Sans équivalent ici :**\n{orphans}",
-        "data": {
-          "adopt_drop_orphans": "Retirer aussi les entités sans équivalent",
-          "approve": "J'approuve la reprise"
+        "title": "Résumé de la reprise",
+        "description": "Voici ce qui va se passer. Rien n'a encore été modifié.\n\n**Entités reprises : {count}** ({domains}), avec leur nom affiché, leur historique et leur pièce.\n\n**Automatisations et scripts à corriger ensuite :**\n{calls}\n\nLe domaine des actions change : `espsomfy_rts.` devient `espsomfy_rts_enhanced.` (même nom d'action). Ces automatisations ne sont pas modifiées ; la liste vous restera dans Corrections.\n\n**Sans équivalent ici :**\n{orphans}",
+        "menu_options": {
+          "adopt_approve": "J'approuve la reprise",
+          "adopt_approve_drop": "Retirer aussi les entités sans équivalent",
+          "adopt_menu": "← Revenir au choix précédent"
         },
-        "data_description": {
-          "adopt_drop_orphans": "Sinon elles restent dans l'intégration d'origine, indisponibles.",
-          "approve": "Les entités passent dans ESPSomfy-RTS Enhanced. L'intégration d'origine reste installée, sans entité : vous la supprimerez vous-même."
+        "menu_option_descriptions": {
+          "adopt_approve": "Les entités passent dans ESPSomfy-RTS Enhanced. L'intégration d'origine reste installée, sans entité : vous la supprimerez vous-même.",
+          "adopt_approve_drop": "J'approuve la reprise"
         }
       }
     }
@@ -643,7 +674,7 @@
   "issues": {
     "finish_adoption": {
       "title": "Finir la reprise de {name}",
-      "description": "Les entités de {name} sont reprises. Il reste :\n\n1. Corriger ces automatisations et scripts : remplacez `espsomfy_rts.` par `espsomfy_rts_enhanced.` (même nom d'action) et rechoisissez les actions d'appareil.\n{calls}\n2. Supprimer l'entrée d'origine, désormais vide : Paramètres › Appareils et services › ESPSomfy RTS › ⋮ › Supprimer.\n3. Désinstaller l'intégration d'origine dans HACS, sinon elle reproposera la carte.\n\nCe message disparaît de lui-même une fois tout cela fait."
+      "description": "Les entités de {name} sont reprises. Il reste :\n\n1. Corriger ces automatisations et scripts : remplacez `espsomfy_rts.` par `espsomfy_rts_enhanced.` (même nom d'action) et rechoisissez les actions d'appareil.\n{calls}\n2. Supprimer l'entrée d'origine, désormais vide : Paramètres › Appareils et services › ESPSomfy RTS › ⋮ › Supprimer.\n3. Désinstaller l'intégration d'origine dans HACS, sinon elle reproposera l'appareil.\n\nCe message disparaît de lui-même une fois les points 1 et 2 faits."
     },
     "origin_firmware": {
       "title": "{name} tourne sur le firmware d'origine {version}",

@@ -19,9 +19,7 @@
       "invalid_pin": "Ongeldige PIN-code",
       "login_error": "Ongeldige inloggegevens",
       "too_many_attempts": "Te veel pogingen. Probeer het over {retry_after} seconden opnieuw.",
-      "invalid_login": "Het apparaat heeft de aanmelding geweigerd",
-      "adopt_origin_active": "De integratie ESPSomfy RTS is nog actief voor dit bord.",
-      "adopt_not_approved": "Vink \"Ik keur de overname goed\" aan om door te gaan, of sluit dit venster om te annuleren."
+      "invalid_login": "Het apparaat heeft de aanmelding geweigerd"
     },
     "step": {
       "confirm": {
@@ -78,24 +76,57 @@
         "title": "Dit bord is al ingesteld",
         "description": "{name} ({host}) wordt al beheerd door de oorspronkelijke integratie ESPSomfy RTS, met {count} entiteiten.\n\nJe kunt de entiteiten hier overnemen met behoud van namen, geschiedenis en dashboards, of het bord apart toevoegen, met nieuwe entiteiten.",
         "menu_options": {
-          "adopt_precondition": "De entiteiten overnemen (je ziet de details en keurt ze goed voordat er iets verandert)",
-          "add_apart": "Apart toevoegen (nieuwe entiteiten; de oorspronkelijke integratie blijft ongemoeid)"
+          "adopt_precondition": "De entiteiten overnemen",
+          "add_apart": "Apart toevoegen"
+        },
+        "menu_option_descriptions": {
+          "adopt_precondition": "Je ziet de details en keurt ze goed voordat er iets verandert",
+          "add_apart": "Nieuwe entiteiten; de oorspronkelijke integratie blijft ongemoeid"
         }
       },
       "adopt_precondition": {
         "title": "Schakel eerst de oorspronkelijke integratie uit",
-        "description": "Home Assistant verplaatst geen entiteit die in gebruik is. Schakel de vermelding {name} in de oorspronkelijke integratie zelf uit:\n\n1. Instellingen › Apparaten & diensten › ESPSomfy RTS\n2. Menu ⋮ van {name} › Uitschakelen\n\nKom daarna hier terug en verstuur. Uitschakelen verwijdert niets: entiteiten en geschiedenis blijven tot je goedkeuring."
+        "description": "Home Assistant verplaatst geen entiteit die in gebruik is. Schakel de vermelding {name} in de oorspronkelijke integratie zelf uit:\n\n1. Instellingen › Apparaten & diensten › ESPSomfy RTS\n2. Menu ⋮ van {name} › Uitschakelen\n\nKom daarna hier terug en ga verder. Uitschakelen verwijdert niets: entiteiten en geschiedenis blijven tot je goedkeuring.",
+        "menu_options": {
+          "adopt_check": "Ze is uitgeschakeld, doorgaan",
+          "adopt_menu": "← Terug naar de vorige keuze"
+        }
+      },
+      "adopt_still_active": {
+        "title": "De integratie ESPSomfy RTS is nog actief voor dit bord",
+        "description": "Home Assistant verplaatst geen entiteit die in gebruik is. Schakel de vermelding {name} in de oorspronkelijke integratie zelf uit:\n\n1. Instellingen › Apparaten & diensten › ESPSomfy RTS\n2. Menu ⋮ van {name} › Uitschakelen\n\nKom daarna hier terug en ga verder. Uitschakelen verwijdert niets: entiteiten en geschiedenis blijven tot je goedkeuring.",
+        "menu_options": {
+          "adopt_check": "Ze is uitgeschakeld, doorgaan",
+          "adopt_menu": "← Terug naar de vorige keuze"
+        }
+      },
+      "adopt_unreachable": {
+        "title": "Verbinding mislukt",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "Ze is uitgeschakeld, doorgaan",
+          "adopt_menu": "← Terug naar de vorige keuze"
+        }
+      },
+      "adopt_refused": {
+        "title": "Het apparaat heeft de aanmelding geweigerd",
+        "description": "{name} ({host})",
+        "menu_options": {
+          "adopt_check": "Ze is uitgeschakeld, doorgaan",
+          "adopt_menu": "← Terug naar de vorige keuze"
+        }
       },
       "adopt_summary": {
-        "title": "Overname van {name}",
+        "title": "Samenvatting van de overname",
         "description": "Dit gaat er gebeuren. Er is nog niets gewijzigd.\n\n**Overgenomen entiteiten: {count}** ({domains}), met hun weergavenaam, geschiedenis en ruimte.\n\n**Automatiseringen en scripts om daarna te corrigeren:**\n{calls}\n\nHet actiedomein verandert: `espsomfy_rts.` wordt `espsomfy_rts_enhanced.` (zelfde actienaam). Deze automatiseringen worden niet gewijzigd; de lijst blijft onder Reparaties.\n\n**Hier zonder equivalent:**\n{orphans}",
-        "data": {
-          "adopt_drop_orphans": "Ook de entiteiten zonder equivalent verwijderen",
-          "approve": "Ik keur de overname goed"
+        "menu_options": {
+          "adopt_approve": "Ik keur de overname goed",
+          "adopt_approve_drop": "Ook de entiteiten zonder equivalent verwijderen",
+          "adopt_menu": "← Terug naar de vorige keuze"
         },
-        "data_description": {
-          "adopt_drop_orphans": "Anders blijven ze in de oorspronkelijke integratie, niet beschikbaar.",
-          "approve": "De entiteiten gaan naar ESPSomfy-RTS Enhanced. De oorspronkelijke integratie blijft geïnstalleerd, zonder entiteit: je verwijdert haar zelf."
+        "menu_option_descriptions": {
+          "adopt_approve": "De entiteiten gaan naar ESPSomfy-RTS Enhanced. De oorspronkelijke integratie blijft geïnstalleerd, zonder entiteit: je verwijdert haar zelf.",
+          "adopt_approve_drop": "Ik keur de overname goed"
         }
       }
     }
@@ -643,7 +674,7 @@
   "issues": {
     "finish_adoption": {
       "title": "Overname van {name} afronden",
-      "description": "De entiteiten van {name} zijn overgenomen. Nog te doen:\n\n1. Deze automatiseringen en scripts corrigeren: vervang `espsomfy_rts.` door `espsomfy_rts_enhanced.` (zelfde actienaam) en kies de apparaatacties opnieuw.\n{calls}\n2. De nu lege oorspronkelijke vermelding verwijderen: Instellingen › Apparaten & diensten › ESPSomfy RTS › ⋮ › Verwijderen.\n3. De oorspronkelijke integratie in HACS verwijderen, anders biedt ze het bord opnieuw aan.\n\nDit bericht verdwijnt vanzelf zodra alles gedaan is."
+      "description": "De entiteiten van {name} zijn overgenomen. Nog te doen:\n\n1. Deze automatiseringen en scripts corrigeren: vervang `espsomfy_rts.` door `espsomfy_rts_enhanced.` (zelfde actienaam) en kies de apparaatacties opnieuw.\n{calls}\n2. De nu lege oorspronkelijke vermelding verwijderen: Instellingen › Apparaten & diensten › ESPSomfy RTS › ⋮ › Verwijderen.\n3. De oorspronkelijke integratie in HACS verwijderen, anders biedt ze het bord opnieuw aan.\n\nDit bericht verdwijnt vanzelf zodra punt 1 en 2 gedaan zijn."
     },
     "origin_firmware": {
       "title": "{name} draait de originele firmware {version}",
