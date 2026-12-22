@@ -25,8 +25,10 @@
 **Your Somfy RTS devices in Home Assistant, up to date even when someone presses a remote.** ESPSomfy-RTS Enhanced connects Home Assistant to an [ESPSomfy-RTS](https://github.com/xkain/ESPSomfy-RTS) device: your equipment, groups, scenes and schedules show up on their own, with their position. **Everything stays at home**: commands go to the device on your local network, and the device reports every change of state at once, with no account, no cloud and no polling.
 
 <p align="center">
-  <img src="images/showcase-light.webp#gh-light-mode-only" alt="The integration in Home Assistant on desktop and phone: integration page, device and equipment pages, ESPSomfy RTS panel, scenes, schedules, backups" width="100%">
-  <img src="images/showcase-dark.webp#gh-dark-mode-only" alt="The integration in Home Assistant on desktop and phone: integration page, device and equipment pages, ESPSomfy RTS panel, scenes, schedules, backups" width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/showcase-dark.webp">
+    <img src="images/showcase-light.webp" alt="The integration in Home Assistant on desktop and phone: integration page, device and equipment pages, ESPSomfy RTS panel, scenes, schedules, backups" width="100%">
+  </picture>
   <br>
   <sub>Eight views of the integration, on desktop and phone. <a href="https://xkain.github.io/ESPSomfy-RTS/guide/en/home-assistant/">Full details in the documentation →</a></sub>
 </p>

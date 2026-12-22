@@ -25,8 +25,10 @@
 **Vos équipements Somfy RTS dans Home Assistant, à jour même quand on appuie sur une télécommande.** ESPSomfy-RTS Enhanced relie Home Assistant à un appareil [ESPSomfy-RTS](https://github.com/xkain/ESPSomfy-RTS) : vos équipements, vos groupes, vos scènes et vos plannings y apparaissent tout seuls, avec leur position. **Tout reste chez vous** : les commandes partent vers l'appareil sur votre réseau local, et l'appareil renvoie aussitôt chaque changement d'état, sans compte, sans cloud ni interrogation périodique.
 
 <p align="center">
-  <img src="images/showcase-light-fr.webp#gh-light-mode-only" alt="L'intégration dans Home Assistant sur ordinateur et sur téléphone : page de l'intégration, fiche de l'appareil et d'un équipement, panneau ESPSomfy RTS, scènes, plannings, sauvegardes" width="100%">
-  <img src="images/showcase-dark-fr.webp#gh-dark-mode-only" alt="L'intégration dans Home Assistant sur ordinateur et sur téléphone : page de l'intégration, fiche de l'appareil et d'un équipement, panneau ESPSomfy RTS, scènes, plannings, sauvegardes" width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/showcase-dark-fr.webp">
+    <img src="images/showcase-light-fr.webp" alt="L'intégration dans Home Assistant sur ordinateur et sur téléphone : page de l'intégration, fiche de l'appareil et d'un équipement, panneau ESPSomfy RTS, scènes, plannings, sauvegardes" width="100%">
+  </picture>
   <br>
   <sub>Huit vues de l'intégration, sur ordinateur et sur téléphone. <a href="https://xkain.github.io/ESPSomfy-RTS/guide/home-assistant/">Tout le détail dans la documentation →</a></sub>
 </p>
