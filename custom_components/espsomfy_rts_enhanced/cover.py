@@ -496,9 +496,7 @@ class ESPSomfyGroup(CoverGroup, ESPSomfyEntity):
         await super().async_set_cover_position(**kwargs)
 
     async def async_stop_cover(self, **kwargs: Any) -> None:
-        """Hold cover, only while a member moves (My at rest = favourite position)."""
-        if not (self.is_opening or self.is_closing):
-            return
+        """Send My: it stops the members that move, and sends the others to their favorite position."""
         await self._controller.api.stop_group(self._group_id)
 
     async def async_set_sunny(self, **kwargs: Any) -> None:
@@ -974,10 +972,11 @@ class ESPSomfyShade(ESPSomfyEntity, CoverEntity):
 
     async def async_stop_cover(self, **kwargs: Any) -> None:
         """Hold cover."""
-        # "My" on a stopped device sends it to its favorite position: a Stop must then do nothing.
-        if self._direction == 0 and self._tilt_direction == 0:
-            return
+        # My always goes out: "stopped" is only computed, the motor may still be running.
+        # Toggle at rest would open or close the door.
         if self.is_toggle:
+            if self._direction == 0:
+                return
             await self._controller.api.shade_command(
                 {"shadeId": self._shade_id, "command": "toggle"}
             )
