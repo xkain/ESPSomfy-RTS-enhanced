@@ -45,13 +45,12 @@
 - **Les scènes de l'appareil** : chacune devient une scène Home Assistant, que l'appareil déroule lui-même.
 - **Les plannings, pilotés d'ici** : activez, créez ou supprimez les plannings de l'appareil, y compris ceux qui lancent une scène ; leur prochaine et leur dernière exécution sont des capteurs.
 - **Une télécommande en trop devient un bouton** : déclarez-la en **déclencheur** sur l'appareil, et chaque appui devient un événement Home Assistant, prêt à lancer une automatisation.
-- **Votre station météo comme capteur Somfy** : Home Assistant peut annoncer le soleil et le vent à vos moteurs, comme le ferait un capteur Somfy.
 - **Un panneau dédié** : sans ouvrir l'interface de l'appareil, renommez un équipement, changez-le de pièce, réglez ses temps de course et d'inclinaison, inversez ses commandes ou sa position ; renommez vos groupes ou changez-les de pièce, planifiez et sauvegardez.
 - **Des sauvegardes sans y penser** : à la demande ou les jours de votre choix, les cinq dernières gardées, et une copie fraîche glissée dans chaque sauvegarde de Home Assistant.
 - **Le firmware à jour depuis Home Assistant** : l'appareil se met à jour comme n'importe quel appareil, notes de version comprises.
 - **Trouvé tout seul** : l'appareil est découvert sur le réseau ; sur un autre réseau (VLAN), ajoutez-le par son adresse IP.
 - **Protégé ? Pas de souci** : l'intégration se connecte avec le PIN ou le mot de passe de l'appareil, et vous le redemande s'il change.
-- **Venu de l'intégration d'origine ?** Une reprise guidée garde vos entités, leur historique et leurs noms.
+- **Venu de l'intégration d'origine ?** Une reprise guidée garde vos entités et leur historique.
 - **Dans votre langue** : l'intégration et son panneau parlent les quatorze langues du firmware : allemand, anglais, danois, espagnol, français, hongrois, italien, néerlandais, polonais, portugais, suédois, tchèque, turc et ukrainien.
 
 ## Fonctionnalités détaillées
@@ -86,7 +85,7 @@
 >
 > #### Le panneau ESPSomfy RTS
 >
-> Six onglets : **Équipements**, **Groupes**, **Scènes**, **Plannings**, **Sauvegardes** et **Appareil**. Il s'ouvre depuis l'icône de l'appareil dans **Paramètres › Appareils et services** ; un interrupteur de l'onglet Appareil l'ajoute à la barre latérale. Réservé aux administrateurs. Ses cartes montrent l'état et les réglages ; un clic sur un nom ouvre la fenêtre de commande de Home Assistant.
+> Six onglets : **Équipements**, **Groupes**, **Scènes**, **Plannings**, **Sauvegardes** et **Appareil**. Il s'ouvre par le bouton en haut de la page de l'intégration, à côté de **Ajouter un hub**, dans **Paramètres › Appareils et services** ; un interrupteur de l'onglet Appareil l'ajoute à la barre latérale. Réservé aux administrateurs. Ses cartes montrent l'état et les réglages ; un clic sur un nom ouvre la fenêtre de commande de Home Assistant.
 >
 > - **Équipements** : nom, pièce, temps de montée et de descente, temps d'inclinaison, inversion des commandes et inversion de la position.
 > - **Groupes** : nom et pièce. Les membres se lient dans l'interface de l'appareil, qui les appaire au groupe.
@@ -97,11 +96,11 @@
 > - Avant chaque sauvegarde de Home Assistant, chaque appareil sauvegarde sa configuration. Un appareil occupé, hors ligne ou en mouvement est passé, et la sauvegarde de Home Assistant se termine quand même.
 > - La mise à jour du firmware passe par l'entité `update` de l'appareil. Un **canal développeur**, dans les options, propose aussi la dernière version de développement.
 >
-> #### Diagnostics et réparations
+> #### Diagnostics et avertissements
 >
-> - Capteurs de l'appareil : réseau, Wi-Fi ou Ethernet, mémoire, cause et heure du dernier redémarrage. La cause est traduite : coupure de courant, plantage, redémarrage de sécurité, ou redémarrage préventif de l'appareil.
+> - Capteurs de l'appareil : réseau, Wi-Fi ou Ethernet, mémoire, heure du dernier redémarrage et, avec le firmware v3, sa cause. Elle est traduite : coupure de courant, plantage, redémarrage de sécurité, ou redémarrage préventif de l'appareil.
 > - Les diagnostics se téléchargent depuis la page de l'appareil, à joindre à un signalement.
-> - Deux **réparations** guidées : finir la reprise de l'intégration d'origine, et sortir un appareil du firmware d'origine (avant la 2.5.0) après en avoir sauvegardé la configuration.
+> - Des **avertissements** s'affichent dans les corrections de Home Assistant quand il vous reste quelque chose à faire : terminer la reprise de l'intégration d'origine, ou mettre à jour à la main un firmware que Home Assistant ne peut pas mettre à jour.
 >
 > #### Fonctionnement
 >
@@ -134,7 +133,8 @@ L'intégration fonctionne avec les deux lignées du firmware. Seules les fonctio
 | Plannings et scènes | non | oui |
 | Force du signal des télécommandes liées | non | oui |
 | Déclencheurs | non | oui |
-| Redémarrage préventif, à heure fixe ou sur mémoire basse, nommé comme cause du dernier redémarrage | non | oui |
+| Cause du dernier redémarrage | non | oui |
+| Redémarrage préventif, à heure fixe ou sur mémoire basse | non | oui |
 
 ## Installer en 3 étapes
 
@@ -149,12 +149,13 @@ Vos équipements, groupes et scènes apparaissent aussitôt.
 
 Si l'appareil est déjà dans Home Assistant par l'intégration d'origine de rstrouse (`espsomfy_rts`), installez ESPSomfy-RTS Enhanced et ajoutez l'appareil : elle propose de **reprendre** ses entités ou de l'ajouter à côté. La reprise vous fait désactiver l'ancienne entrée, puis montre un résumé à approuver ; rien ne se fait sans vous.
 
-Vos entités gardent leur identifiant, leur historique et leurs noms ; l'appareil garde son nom et sa zone. Le domaine change : une réparation liste les automatisations et scripts qui appellent encore `espsomfy_rts.<action>`, et disparaît quand l'ancienne entrée est supprimée.
+Vos entités gardent leur identifiant et leur historique, et leur nom affiché quand Home Assistant le permet ; l'appareil garde son nom et sa zone. Le domaine change : un avertissement liste les automatisations et scripts qui appellent encore `espsomfy_rts.<action>`, et disparaît quand ces appels sont corrigés et l'ancienne entrée supprimée.
 
 ## Limites à connaître
 
 - **Le RTS est une radio sans retour** : le moteur ne dit pas où il en est. La position est calculée d'après les temps de course ; une manœuvre que l'appareil n'a pas entendue la décale, et `set_current_position` la recale.
 - **Une consigne égale à la position affichée n'émet rien** : si l'affichage s'est trompé, recalez-le d'abord.
+- **Stop est la touche My** : sur un équipement à l'arrêt, il l'envoie à sa position favorite, comme une télécommande Somfy. Une porte de garage ou un portail à un bouton ne reçoit rien à l'arrêt.
 
 Le détail est dans [Pièges et limites](https://xkain.github.io/ESPSomfy-RTS/guide/home-assistant/pitfalls-and-limits/).
 

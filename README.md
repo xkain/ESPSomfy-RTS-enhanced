@@ -39,19 +39,18 @@
 
 ## Features
 
-- **All your equipment, nothing to type**: every piece of equipment and every group becomes a `cover` entity, with its position, the tilt of its slats and its favourite position (My).
+- **All your equipment, nothing to type**: every piece of equipment and every group becomes a `cover` entity, with its position, the tilt of its slats and its favorite position (My).
 - **The whole home in one go**: one entity sends a single command to every blind, curtain and roller shutter of the device.
 - **A state you can trust**: a movement started from a physical remote, a schedule or the device's own interface shows up in Home Assistant at once.
 - **The device's scenes**: each one becomes a Home Assistant scene, which the device plays itself.
 - **Schedules, run from here**: enable, create or delete the device's schedules, including those that start a scene; their next and last runs are sensors.
 - **A spare remote becomes a button**: declare it as a **trigger** on the device, and every press becomes a Home Assistant event, ready to start an automation.
-- **Your weather station as a Somfy sensor**: Home Assistant can tell your motors about sun and wind, as a Somfy sensor would.
 - **A dedicated panel**: without opening the device's interface, rename a piece of equipment, move it to another room, set its travel and tilt times, invert its commands or its position; rename your groups or move them to another room, schedule and back up.
 - **Backups without thinking about it**: on demand or on the days you choose, the last five kept, and a fresh copy slipped into every Home Assistant backup.
 - **Firmware updates from Home Assistant**: the device updates like any other device, release notes included.
 - **Found on its own**: the device is discovered on the network; on another network (VLAN), add it by its IP address.
 - **Protected? No problem**: the integration signs in with the device's PIN or password, and asks again if it changes.
-- **Coming from the original integration?** A guided takeover keeps your entities, their history and their names.
+- **Coming from the original integration?** A guided takeover keeps your entities and their history.
 - **In your language**: the integration and its panel speak the firmware's fourteen languages: Czech, Danish, Dutch, English, French, German, Hungarian, Italian, Polish, Portuguese, Spanish, Swedish, Turkish and Ukrainian.
 
 ## Detailed features
@@ -86,7 +85,7 @@
 >
 > #### The ESPSomfy RTS panel
 >
-> Six tabs: **Equipment**, **Groups**, **Scenes**, **Schedules**, **Backups** and **Device**. It opens from the device's icon in **Settings › Devices & services**; a switch in the Device tab adds it to the sidebar. Administrators only. Its cards show state and settings; clicking a name opens Home Assistant's control dialog.
+> Six tabs: **Equipment**, **Groups**, **Scenes**, **Schedules**, **Backups** and **Device**. It opens from the button at the top of the integration page, next to **Add hub**, in **Settings › Devices & services**; a switch in the Device tab adds it to the sidebar. Administrators only. Its cards show state and settings; clicking a name opens Home Assistant's control dialog.
 >
 > - **Equipment**: name, room, up and down travel times, tilt time, inverted commands and inverted position.
 > - **Groups**: name and room. Members are linked in the device interface, which pairs them with the group.
@@ -97,11 +96,11 @@
 > - Before every Home Assistant backup, each device backs up its configuration. A device that is busy, offline or moving is skipped, and the Home Assistant backup still completes.
 > - Firmware updates go through the device's `update` entity. A **developer channel**, in the options, also offers the latest development build.
 >
-> #### Diagnostics and repairs
+> #### Diagnostics and warnings
 >
-> - Device sensors: network, Wi-Fi or Ethernet, memory, cause and time of the last restart. The cause is translated: power cut, crash, safety restart, or the device's own preventive restart.
+> - Device sensors: network, Wi-Fi or Ethernet, memory, time of the last restart and, with firmware v3, its cause. It is translated: power cut, crash, safety restart, or the device's own preventive restart.
 > - Diagnostics are downloaded from the device page, to attach to a bug report.
-> - Two guided **repairs**: finishing the takeover of the original integration, and moving a device off the original firmware (before 2.5.0) after backing up its configuration.
+> - **Warnings** show up in Home Assistant's repairs when something is left for you to do: finish the takeover of the original integration, or update by hand a firmware that Home Assistant cannot update.
 >
 > #### How it works
 >
@@ -134,7 +133,8 @@ The integration works with both firmware lines. Only the features below differ f
 | Schedules and scenes | no | yes |
 | Signal strength of linked remotes | no | yes |
 | Triggers | no | yes |
-| Preventive restart, at a set time or on low memory, named as the cause of the last restart | no | yes |
+| Cause of the last restart | no | yes |
+| Preventive restart, at a set time or on low memory | no | yes |
 
 ## Install in 3 steps
 
@@ -149,12 +149,13 @@ Your equipment, groups and scenes show up at once.
 
 If the device is already in Home Assistant through rstrouse's original integration (`espsomfy_rts`), install ESPSomfy-RTS Enhanced and add the device: it offers to **take over** its entities or to add it alongside. The takeover asks you to disable the old entry, then shows a summary to approve; nothing happens without you.
 
-Your entities keep their ID, their history and their names; the device keeps its name and area. The domain changes: a repair lists the automations and scripts that still call `espsomfy_rts.<action>`, and goes away once the old entry is deleted.
+Your entities keep their ID and their history, and their displayed name when Home Assistant allows it; the device keeps its name and area. The domain changes: a warning lists the automations and scripts that still call `espsomfy_rts.<action>`, and goes away once those calls are fixed and the old entry is deleted.
 
 ## Limits to know
 
 - **RTS is a one-way radio**: the motor does not say where it is. The position is calculated from travel times; a movement the device did not hear throws it off, and `set_current_position` corrects it.
 - **A target equal to the displayed position transmits nothing**: if the display is wrong, correct it first.
+- **Stop is the My key**: on a device at rest, it sends it to its favorite position, like a Somfy remote. A single-button garage door or gate gets nothing at rest.
 
 The details are in [Pitfalls and limits](https://xkain.github.io/ESPSomfy-RTS/guide/en/home-assistant/pitfalls-and-limits/).
 
