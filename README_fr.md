@@ -50,7 +50,7 @@
 - **Le firmware à jour depuis Home Assistant** : l'appareil se met à jour comme n'importe quel appareil, notes de version comprises.
 - **Trouvé tout seul** : l'appareil est découvert sur le réseau ; sur un autre réseau (VLAN), ajoutez-le par son adresse IP.
 - **Protégé ? Pas de souci** : l'intégration se connecte avec le PIN ou le mot de passe de l'appareil, et vous le redemande s'il change.
-- **Venu de l'intégration d'origine ?** Une reprise guidée garde vos entités et leur historique.
+- **Venu de l'intégration d'origine ?** Une reprise guidée garde vos entités, leurs noms et leur historique.
 - **Dans votre langue** : l'intégration et son panneau parlent les quatorze langues du firmware : allemand, anglais, danois, espagnol, français, hongrois, italien, néerlandais, polonais, portugais, suédois, tchèque, turc et ukrainien.
 
 ## Fonctionnalités détaillées
@@ -147,9 +147,11 @@ Vos équipements, groupes et scènes apparaissent aussitôt.
 
 ### Vous utilisez l'intégration d'origine ?
 
-Si l'appareil est déjà dans Home Assistant par l'intégration d'origine de rstrouse (`espsomfy_rts`), installez ESPSomfy-RTS Enhanced et ajoutez l'appareil : elle propose de **reprendre** ses entités ou de l'ajouter à côté. La reprise vous fait désactiver l'ancienne entrée, puis montre un résumé à approuver ; rien ne se fait sans vous.
+Si l'appareil est déjà dans Home Assistant par l'intégration d'origine de rstrouse (`espsomfy_rts`), installez ESPSomfy-RTS Enhanced et ajoutez l'appareil : elle propose de **reprendre** ses entités ou de l'ajouter à côté. La reprise vous fait désactiver l'ancienne entrée, puis montre un résumé à approuver. Vous pouvez revenir en arrière à chaque étape, et rien ne change avant votre approbation.
 
-Vos entités gardent leur identifiant et leur historique, et leur nom affiché quand Home Assistant le permet ; l'appareil garde son nom et sa zone. Le domaine change : un avertissement liste les automatisations et scripts qui appellent encore `espsomfy_rts.<action>`, et disparaît quand ces appels sont corrigés et l'ancienne entrée supprimée.
+Vos entités gardent leur identifiant, leur nom affiché et leur historique ; l'appareil garde son nom et sa zone. Seules les entités de soleil et de vent peuvent changer de nom, si vous les aviez renommées, elles ou leur équipement. Un équipement repris garde son nom même si vous le renommez ensuite sur l'appareil : effacez son nom dans Home Assistant pour qu'il suive de nouveau l'appareil.
+
+Le domaine change : un avertissement liste les automatisations et scripts qui appellent encore `espsomfy_rts.<action>`, et disparaît quand ces appels sont corrigés et l'ancienne entrée supprimée.
 
 ## Limites à connaître
 

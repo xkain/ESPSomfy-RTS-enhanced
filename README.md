@@ -50,7 +50,7 @@
 - **Firmware updates from Home Assistant**: the device updates like any other device, release notes included.
 - **Found on its own**: the device is discovered on the network; on another network (VLAN), add it by its IP address.
 - **Protected? No problem**: the integration signs in with the device's PIN or password, and asks again if it changes.
-- **Coming from the original integration?** A guided takeover keeps your entities and their history.
+- **Coming from the original integration?** A guided takeover keeps your entities, their names and their history.
 - **In your language**: the integration and its panel speak the firmware's fourteen languages: Czech, Danish, Dutch, English, French, German, Hungarian, Italian, Polish, Portuguese, Spanish, Swedish, Turkish and Ukrainian.
 
 ## Detailed features
@@ -147,9 +147,11 @@ Your equipment, groups and scenes show up at once.
 
 ### Using the original integration?
 
-If the device is already in Home Assistant through rstrouse's original integration (`espsomfy_rts`), install ESPSomfy-RTS Enhanced and add the device: it offers to **take over** its entities or to add it alongside. The takeover asks you to disable the old entry, then shows a summary to approve; nothing happens without you.
+If the device is already in Home Assistant through rstrouse's original integration (`espsomfy_rts`), install ESPSomfy-RTS Enhanced and add the device: it offers to **take over** its entities or to add it alongside. The takeover asks you to disable the old entry, then shows a summary to approve. You can go back at every step, and nothing is changed before you approve.
 
-Your entities keep their ID and their history, and their displayed name when Home Assistant allows it; the device keeps its name and area. The domain changes: a warning lists the automations and scripts that still call `espsomfy_rts.<action>`, and goes away once those calls are fixed and the old entry is deleted.
+Your entities keep their ID, their displayed name and their history; the device keeps its name and area. Only the sun and wind entities can change name, if you had renamed them or their equipment. Equipment taken over keeps its name even if you later rename it on the device: clear its name in Home Assistant to follow the device again.
+
+The domain changes: a warning lists the automations and scripts that still call `espsomfy_rts.<action>`, and goes away once those calls are fixed and the old entry is deleted.
 
 ## Limits to know
 
