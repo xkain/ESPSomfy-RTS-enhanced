@@ -1,0 +1,685 @@
+{
+  "config": {
+    "abort": {
+      "no_devices_found": "Geen controllers gevonden op het netwerk",
+      "single_instance_allowed": "Al geconfigureerd. Er is maar één configuratie mogelijk.",
+      "reauth_successful": "Opnieuw authenticeren gelukt",
+      "reconfigure_successful": "Herconfiguratie gelukt",
+      "wrong_device": "Dit adres antwoordt voor een andere ESPSomfy-RTS-controller",
+      "already_configured": "Dit apparaat is al geconfigureerd",
+      "already_in_progress": "De configuratie van dit apparaat is al bezig",
+      "adopt_origin_gone": "De vermelding van de oorspronkelijke integratie is intussen verwijderd: voeg het bord gewoon toe."
+    },
+    "error": {
+      "cannot_connect": "Verbinding mislukt",
+      "discovery_error": "Controller niet gevonden",
+      "invalid_host": "Ongeldige hostnaam of ongeldig IP-adres",
+      "unknown": "Onverwachte fout",
+      "invalid_password": "Ongeldige gebruikersnaam of ongeldig wachtwoord",
+      "invalid_pin": "Ongeldige PIN-code",
+      "login_error": "Ongeldige inloggegevens",
+      "too_many_attempts": "Te veel pogingen. Probeer het over {retry_after} seconden opnieuw.",
+      "invalid_login": "Het apparaat heeft de aanmelding geweigerd",
+      "adopt_origin_active": "De integratie ESPSomfy RTS is nog actief voor dit bord.",
+      "adopt_not_approved": "Vink \"Ik keur de overname goed\" aan om door te gaan, of sluit dit venster om te annuleren."
+    },
+    "step": {
+      "confirm": {
+        "data": {
+          "host": "Adres van de ESPSomfy-RTS-controller",
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord",
+          "pin": "PIN-code"
+        },
+        "title": "ESPSomfy-RTS configureren",
+        "description": "Geef de beveiligingsopties op die op je controller zijn ingesteld"
+      },
+      "user": {
+        "data": {
+          "host": "Adres van de ESPSomfy-RTS-controller",
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord",
+          "pin": "PIN-code"
+        },
+        "description": "Geef de beveiligingsopties op die op je controller zijn ingesteld",
+        "title": "ESPSomfy-RTS configureren"
+      },
+      "zeroconf_confirm": {
+        "data": {
+          "host": "Adres van de ESPSomfy-RTS-controller",
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord",
+          "pin": "PIN-code"
+        },
+        "description": "Wil je {model} met server-ID {server_id} toevoegen aan Home Assistant?",
+        "title": "ESPSomfy-RTS gevonden"
+      },
+      "reauth_confirm": {
+        "data": {
+          "host": "Adres van de ESPSomfy-RTS-controller",
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord",
+          "pin": "PIN-code"
+        },
+        "description": "Deze controller vereist authenticatie. Voer de PIN of het wachtwoord in dat in ESPSomfy-RTS is ingesteld, zodat Home Assistant er verbinding mee kan maken.",
+        "title": "ESPSomfy-RTS-authenticatie"
+      },
+      "reconfigure": {
+        "data": {
+          "host": "Adres van de ESPSomfy-RTS-controller",
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord",
+          "pin": "PIN-code"
+        },
+        "description": "Wijzig het adres van de controller of de inloggegevens die in ESPSomfy-RTS zijn ingesteld.",
+        "title": "ESPSomfy-RTS opnieuw configureren"
+      },
+      "adopt_menu": {
+        "title": "Dit bord is al ingesteld",
+        "description": "{name} ({host}) wordt al beheerd door de oorspronkelijke integratie ESPSomfy RTS, met {count} entiteiten.\n\nJe kunt de entiteiten hier overnemen met behoud van namen, geschiedenis en dashboards, of het bord apart toevoegen, met nieuwe entiteiten.",
+        "menu_options": {
+          "adopt_precondition": "De entiteiten overnemen (je ziet de details en keurt ze goed voordat er iets verandert)",
+          "add_apart": "Apart toevoegen (nieuwe entiteiten; de oorspronkelijke integratie blijft ongemoeid)"
+        }
+      },
+      "adopt_precondition": {
+        "title": "Schakel eerst de oorspronkelijke integratie uit",
+        "description": "Home Assistant verplaatst geen entiteit die in gebruik is. Schakel de vermelding {name} in de oorspronkelijke integratie zelf uit:\n\n1. Instellingen › Apparaten & diensten › ESPSomfy RTS\n2. Menu ⋮ van {name} › Uitschakelen\n\nKom daarna hier terug en verstuur. Uitschakelen verwijdert niets: entiteiten en geschiedenis blijven tot je goedkeuring."
+      },
+      "adopt_summary": {
+        "title": "Overname van {name}",
+        "description": "Dit gaat er gebeuren. Er is nog niets gewijzigd.\n\n**Overgenomen entiteiten: {count}** ({domains}), met hun weergavenaam, geschiedenis en ruimte.\n\n**Automatiseringen en scripts om daarna te corrigeren:**\n{calls}\n\nHet actiedomein verandert: `espsomfy_rts.` wordt `espsomfy_rts_enhanced.` (zelfde actienaam). Deze automatiseringen worden niet gewijzigd; de lijst blijft onder Reparaties.\n\n**Hier zonder equivalent:**\n{orphans}",
+        "data": {
+          "adopt_drop_orphans": "Ook de entiteiten zonder equivalent verwijderen",
+          "approve": "Ik keur de overname goed"
+        },
+        "data_description": {
+          "adopt_drop_orphans": "Anders blijven ze in de oorspronkelijke integratie, niet beschikbaar.",
+          "approve": "De entiteiten gaan naar ESPSomfy-RTS Enhanced. De oorspronkelijke integratie blijft geïnstalleerd, zonder entiteit: je verwijdert haar zelf."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "ESPSomfy-RTS",
+        "description": "Apparaten, groepen, scènes, schema's en back-ups bewerk je in het ESPSomfy RTS-paneel. Het opent via de knop bovenaan de integratiepagina, naast ‘Hub toevoegen’, of via de zijbalk als je de vermelding daar hebt toegevoegd.",
+        "data": {
+          "dev_channel": "Ontwikkelaarskanaal"
+        },
+        "data_description": {
+          "dev_channel": "Firmware-updates kunnen ook de nieuwste ontwikkelversie tonen, die bij elke wijziging wordt gepubliceerd. Bedoeld om te testen: zo'n versie kan instabiel zijn."
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "reboot": {
+        "name": "Herstarten"
+      },
+      "backup": {
+        "name": "Back-up maken"
+      },
+      "download_backup": {
+        "name": "Back-up downloaden"
+      }
+    },
+    "update": {
+      "firmware": {
+        "name": "ESP32-firmware"
+      }
+    },
+    "binary_sensor": {
+      "sun_sensor": {
+        "name": "Zon"
+      },
+      "wind_sensor": {
+        "name": "Wind"
+      }
+    },
+    "sensor": {
+      "remote_rssi": {
+        "name": "Zender {index}"
+      },
+      "schedule_next_time": {
+        "name": "{name} ({time}) volgende uitvoering"
+      },
+      "host_name": {
+        "name": "Hostnaam"
+      },
+      "chip_model": {
+        "name": "Chiptype"
+      },
+      "hardware_profile": {
+        "name": "Hardwareprofiel"
+      },
+      "reset_reason": {
+        "name": "Laatste herstart",
+        "state": {
+          "poweron": "Stroomonderbreking",
+          "ext": "Resetknop",
+          "sw": "Herstart aangevraagd (interface of update)",
+          "panic": "Interne fout",
+          "int_wdt": "Veiligheidsherstart (interrupts)",
+          "task_wdt": "Veiligheidsherstart (taak vastgelopen)",
+          "wdt": "Veiligheidsherstart",
+          "deepsleep": "Ontwaken uit slaapstand",
+          "brownout": "Onvoldoende voedingsspanning",
+          "sdio": "SDIO-reset",
+          "prevent_time": "Preventieve herstart (vast tijdstip)",
+          "prevent_heap": "Preventieve herstart (weinig geheugen)",
+          "unknown": "Onbekende oorzaak"
+        }
+      },
+      "boot_time": {
+        "name": "Gestart"
+      },
+      "net_connected_since": {
+        "name": "Netwerk verbonden sinds"
+      },
+      "conn_type": {
+        "name": "Verbinding"
+      },
+      "wifi_sensor": {
+        "name": "Wi-Fi-signaalsterkte"
+      },
+      "wifi_ssid": {
+        "name": "Wi-Fi-SSID"
+      },
+      "wifi_channel": {
+        "name": "Wi-Fi-kanaal"
+      },
+      "eth_speed": {
+        "name": "Verbindingssnelheid"
+      },
+      "eth_full_duplex": {
+        "name": "Full-duplex"
+      },
+      "free_memory": {
+        "name": "Vrij geheugen"
+      },
+      "max_memory": {
+        "name": "Grootste vrije blok"
+      },
+      "min_memory": {
+        "name": "Minimaal geheugen"
+      },
+      "ip_addresss": {
+        "name": "IP-adres"
+      },
+      "schedule_last_run": {
+        "name": "{name} ({time}) laatste uitvoering"
+      },
+      "last_backup": {
+        "name": "Laatste back-up"
+      }
+    },
+    "switch": {
+      "sun_mode_switch": {
+        "name": "Zonnesensor"
+      },
+      "dry_contact_switch": {
+        "name": "Potentiaalvrij contact"
+      },
+      "schedule_enabled": {
+        "name": "{name} ({time})"
+      }
+    },
+    "event": {
+      "listener": {
+        "state_attributes": {
+          "event_type": {
+            "name": "Soort druk",
+            "state": {
+              "up": "Omhoog",
+              "down": "Omlaag",
+              "my": "My",
+              "my_up": "My + Omhoog",
+              "my_down": "My + Omlaag",
+              "up_down": "Omhoog + Omlaag",
+              "my_up_down": "My + Omhoog + Omlaag",
+              "prog": "Prog",
+              "sun_flag": "Zon aan",
+              "flag": "Zon uit",
+              "step_up": "Stapsgewijs omhoog",
+              "step_down": "Stapsgewijs omlaag",
+              "toggle": "Omschakelen",
+              "favorite": "Favoriet",
+              "stop": "Stop"
+            }
+          }
+        }
+      }
+    },
+    "cover": {
+      "home": {
+        "name": "Hele huis"
+      }
+    }
+  },
+  "services": {
+    "open_shade": {
+      "name": "Apparaat openen",
+      "description": "Opent het apparaat volledig"
+    },
+    "close_shade": {
+      "name": "Apparaat sluiten",
+      "description": "Sluit het apparaat volledig"
+    },
+    "stop_shade": {
+      "name": "Apparaat stoppen",
+      "description": "Stopt het apparaat op zijn huidige positie"
+    },
+    "set_shade_position": {
+      "name": "Positie instellen",
+      "description": "Stelt de openingspositie van het apparaat in procenten in",
+      "fields": {
+        "position": {
+          "name": "Positie",
+          "description": "De te bereiken positie van het apparaat"
+        }
+      }
+    },
+    "tilt_open": {
+      "name": "Lamellen openen",
+      "description": "Kantelt de lamellen naar de open stand"
+    },
+    "tilt_close": {
+      "name": "Lamellen sluiten",
+      "description": "Kantelt de lamellen naar de gesloten stand"
+    },
+    "set_tilt_position": {
+      "name": "Kanteling instellen",
+      "description": "Stelt de kanteling van de lamellen in procenten in",
+      "fields": {
+        "tilt_position": {
+          "name": "Kanteling",
+          "description": "De te bereiken kanteling van de lamellen"
+        }
+      }
+    },
+    "set_current_position": {
+      "name": "Huidige positie forceren",
+      "description": "Stelt de huidige positie in HA in zonder de motor te bedienen",
+      "fields": {
+        "position": {
+          "name": "Positie",
+          "description": "De op te slaan positiewaarde"
+        }
+      }
+    },
+    "set_current_tilt_position": {
+      "name": "Huidige kanteling forceren",
+      "description": "Stelt de huidige kanteling in HA in zonder de motor te bedienen",
+      "fields": {
+        "tilt_position": {
+          "name": "Kanteling",
+          "description": "De op te slaan kantelwaarde"
+        }
+      }
+    },
+    "set_sunny": {
+      "name": "Zonstatus instellen",
+      "description": "Stuurt de motor een commando dat aangeeft of de zon schijnt",
+      "fields": {
+        "sunny": {
+          "name": "Zonnig",
+          "description": "Aanvinken als de zon schijnt"
+        }
+      }
+    },
+    "set_windy": {
+      "name": "Windstatus instellen",
+      "description": "Stuurt de motor een commando dat aangeeft of het waait",
+      "fields": {
+        "windy": {
+          "name": "Winderig",
+          "description": "Aanvinken als het waait"
+        }
+      }
+    },
+    "send_command": {
+      "name": "RTS-commando sturen",
+      "description": "Stuurt een willekeurig ruw commando via het RTS-protocol",
+      "fields": {
+        "command": {
+          "name": "Commando",
+          "description": "Het te sturen RTS-commando"
+        },
+        "repeat": {
+          "name": "Herhalingen",
+          "description": "Aantal keren dat het commando wordt herhaald"
+        }
+      }
+    },
+    "send_step_command": {
+      "name": "Stapcommando sturen",
+      "description": "Stuurt een stapsgewijs bewegingscommando",
+      "fields": {
+        "direction": {
+          "name": "Richting",
+          "description": "De richting van de stap (Omhoog / Omlaag)"
+        },
+        "step_size": {
+          "name": "Stapgrootte",
+          "description": "De grootte van de stap (maximaal 127)"
+        },
+        "repeat": {
+          "name": "Herhalingen",
+          "description": "Aantal keren dat het commando wordt herhaald"
+        }
+      }
+    },
+    "reboot": {
+      "name": "Herstarten",
+      "description": "Herstart de ESPSomfy-RTS-controller"
+    },
+    "backup": {
+      "name": "Back-up maken",
+      "description": "Maakt een back-up van de configuratie van de ESPSomfy-RTS-controller"
+    },
+    "set_my_position": {
+      "name": "My-positie instellen",
+      "description": "Brengt het apparaat naar deze positie en slaat die op als favoriete positie, zoals een lange druk op My. Dezelfde waarde als de huidige wist haar.",
+      "fields": {
+        "position": {
+          "name": "Favoriete positie",
+          "description": "Favoriete positie van het apparaat"
+        },
+        "tilt_position": {
+          "name": "Favoriete kanteling",
+          "description": "Favoriete kanteling van de lamellen"
+        },
+        "learn": {
+          "name": "Al aangeleerd door de motor",
+          "description": "De motor kent deze positie al en het apparaat staat erop: opslaan zonder iets te zenden"
+        }
+      }
+    },
+    "delete_backups": {
+      "name": "Back-ups verwijderen",
+      "description": "Verwijdert de back-upbestanden van de controller die in Home Assistant bewaard worden. De controller zelf blijft ongemoeid.",
+      "fields": {
+        "keep": {
+          "name": "Bewaren",
+          "description": "Aantal recentste back-ups dat bewaard blijft. 0 verwijdert ze allemaal."
+        }
+      }
+    },
+    "create_schedule": {
+      "name": "Een schema maken",
+      "description": "Maakt op de controller een schema voor dit apparaat of deze groep. Het draait op de controller zelf, Home Assistant hoeft niet actief te zijn.",
+      "fields": {
+        "days": {
+          "name": "Dagen",
+          "description": "Dagen waarop het schema draait."
+        },
+        "time_ref": {
+          "name": "Tijdsreferentie",
+          "description": "Een vast tijdstip, zonsopgang of zonsondergang."
+        },
+        "time": {
+          "name": "Tijdstip",
+          "description": "Vereist voor een vast tijdstip."
+        },
+        "offset": {
+          "name": "Verschuiving",
+          "description": "Minuten voor (negatief) of na zonsopgang of zonsondergang."
+        },
+        "action": {
+          "name": "Actie",
+          "description": "Wat het schema doet."
+        },
+        "position": {
+          "name": "Positie",
+          "description": "Te bereiken positie, 100 = open."
+        },
+        "tilt_position": {
+          "name": "Kanteling",
+          "description": "Te bereiken kanteling, 100 = open."
+        },
+        "name": {
+          "name": "Naam",
+          "description": "Standaard de naam van het apparaat."
+        },
+        "enabled": {
+          "name": "Ingeschakeld",
+          "description": "Meteen actief aanmaken."
+        }
+      }
+    },
+    "create_scene_schedule": {
+      "name": "Een scèneschema maken",
+      "description": "Maakt op de controller een schema dat deze scène uitvoert. Het draait op de controller zelf, Home Assistant hoeft niet actief te zijn.",
+      "fields": {
+        "days": {
+          "name": "Dagen",
+          "description": "Dagen waarop het schema draait."
+        },
+        "time_ref": {
+          "name": "Tijdsreferentie",
+          "description": "Een vast tijdstip, zonsopgang of zonsondergang."
+        },
+        "time": {
+          "name": "Tijdstip",
+          "description": "Vereist voor een vast tijdstip."
+        },
+        "offset": {
+          "name": "Verschuiving",
+          "description": "Minuten voor (negatief) of na zonsopgang of zonsondergang."
+        },
+        "name": {
+          "name": "Naam",
+          "description": "Standaard de naam van de scène."
+        },
+        "enabled": {
+          "name": "Ingeschakeld",
+          "description": "Meteen actief aanmaken."
+        }
+      }
+    },
+    "delete_schedule": {
+      "name": "Schema verwijderen",
+      "description": "Verwijdert het schema op de controller. Kies de schakelaar van het schema als doel."
+    }
+  },
+  "exceptions": {
+    "schedule_time_sunrise": {
+      "message": "Zonsopgang"
+    },
+    "schedule_time_sunset": {
+      "message": "Zonsondergang"
+    },
+    "release_notes_firmware_banner": {
+      "message": "> **Let op:** dit werkt de firmware van je ESP32-controllerbord bij — een ander project dan de Home Assistant-integratie *ESPSomfy-RTS-enhanced* die je via HACS hebt geïnstalleerd. Hun versienummers staan los van elkaar."
+    },
+    "release_notes_no_description": {
+      "message": "Geen beschrijving beschikbaar."
+    },
+    "release_notes_fetch_error_status": {
+      "message": "Kan de release-opmerkingen niet laden (GitHub-code: {status})"
+    },
+    "release_notes_fetch_error_exception": {
+      "message": "Fout bij het ophalen van de release-opmerkingen."
+    },
+    "ota_no_image": {
+      "message": "Geen {version}-image voor bord {board} (partitie-indeling {layout})"
+    },
+    "ota_download_http": {
+      "message": "Downloaden van de firmware mislukt: HTTP {status}"
+    },
+    "ota_download_truncated": {
+      "message": "Download van de firmware afgebroken: {received}/{expected} bytes"
+    },
+    "ota_download_checksum": {
+      "message": "De gedownloade firmware komt niet overeen met de gepubliceerde checksum"
+    },
+    "ota_device_unreachable": {
+      "message": "Controller onbereikbaar op {host}"
+    },
+    "ota_upload_interrupted": {
+      "message": "Uploaden van de firmware naar {host} onderbroken: {error}"
+    },
+    "ota_device_refused": {
+      "message": "De controller weigerde de firmware (HTTP {status}): {desc}"
+    },
+    "ota_install_mode_missing": {
+      "message": "De noodfirmware ontbreekt op de controller op {host}: installeer die opnieuw met de knop Opnieuw installeren van de tegel Firmwareruimte"
+    },
+    "ota_install_mode_timeout": {
+      "message": "De controller op {host} antwoordde niet op zijn noodfirmware; hij keert na 10 minuten vanzelf terug naar zijn hoofdfirmware"
+    },
+    "ota_no_answer": {
+      "message": "De controller antwoordde niet binnen 3 minuten na de update; controleer hem op {host}"
+    },
+    "ota_rolled_back": {
+      "message": "De controller is herstart op {running} in plaats van {version} (teruggezet?)"
+    },
+    "ota_backup_failed": {
+      "message": "Back-up van de configuratie mislukt, update geannuleerd"
+    },
+    "ota_no_version": {
+      "message": "Geen firmwareversie om te installeren"
+    },
+    "ota_failed": {
+      "message": "Firmware-update mislukt: {error}"
+    },
+    "device_unreachable": {
+      "message": "Controller onbereikbaar op {host}"
+    },
+    "command_failed": {
+      "message": "De controller weigerde {command} (HTTP {status}): {error}"
+    },
+    "command_unauthorized": {
+      "message": "De controller weigerde {command}: voer de PIN of het wachtwoord opnieuw in in de integratie"
+    },
+    "backup_failed": {
+      "message": "Back-up van de configuratie van {host} mislukt"
+    },
+    "not_supported_for_group": {
+      "message": "Deze actie geldt niet voor een groep"
+    },
+    "backup_delete_failed": {
+      "message": "Kan de back-ups niet verwijderen: {error}"
+    },
+    "backup_download_title": {
+      "message": "Back-up van {device}"
+    },
+    "backup_download_message": {
+      "message": "Downloaden: {link}. De link is {minutes} minuten geldig; het bestand zet je terug via de eigen interface van de controller."
+    },
+    "schedule_needs_time": {
+      "message": "Een schema met vast tijdstip heeft een tijdstip nodig."
+    },
+    "schedule_needs_position": {
+      "message": "Naar een positie gaan vereist een positie."
+    },
+    "schedule_needs_tilt": {
+      "message": "Alleen kantelen vereist een kanteling."
+    },
+    "schedule_mixed_group": {
+      "message": "Deze groep combineert omgekeerde en gewone leden: de controller zou ze allemaal dezelfde waarde sturen. Maak één schema per apparaat."
+    },
+    "schedules_unsupported": {
+      "message": "Deze firmware kan geen schema's beheren vanuit Home Assistant."
+    },
+    "my_learn_unsupported": {
+      "message": "Deze firmware beweegt het apparaat om de My-positie op te slaan: voer de actie opnieuw uit zonder ‘Al aangeleerd door de motor’."
+    },
+    "not_a_schedule": {
+      "message": "{entity_id} is geen schema."
+    },
+    "schedule_needs_target": {
+      "message": "Kies een apparaat of een groep."
+    },
+    "schedule_needs_days": {
+      "message": "Kies minstens één dag."
+    },
+    "name_too_long": {
+      "message": "De controller bewaart maximaal {max} tekens; een letter met accent telt voor twee."
+    },
+    "registry_sync_title": {
+      "message": "ESPSomfy-RTS"
+    },
+    "registry_not_sent": {
+      "message": "De controller heeft de wijziging aan “{name}” niet overgenomen: hij was onbereikbaar of weigerde haar. De wijziging blijft alleen in Home Assistant."
+    },
+    "adopt_origin_active": {
+      "message": "De vermelding {name} van de oorspronkelijke integratie is weer actief: schakel haar uit om de overname af te ronden."
+    },
+    "ota_v3_usb": {
+      "message": "Versie {version} kan vanaf v2 niet via een online update worden geïnstalleerd: installeer deze via een USB-kabel met de webinstaller ({installer})."
+    }
+  },
+  "selector": {
+    "schedule_days": {
+      "options": {
+        "mon": "Maandag",
+        "tue": "Dinsdag",
+        "wed": "Woensdag",
+        "thu": "Donderdag",
+        "fri": "Vrijdag",
+        "sat": "Zaterdag",
+        "sun": "Zondag"
+      }
+    },
+    "schedule_time_ref": {
+      "options": {
+        "clock": "Vast tijdstip",
+        "sunrise": "Zonsopgang",
+        "sunset": "Zonsondergang"
+      }
+    },
+    "schedule_action": {
+      "options": {
+        "position": "Naar een positie gaan",
+        "my": "Naar de favoriete positie gaan (My)",
+        "tilt_only": "Alleen kantelen"
+      }
+    }
+  },
+  "issues": {
+    "finish_adoption": {
+      "title": "Overname van {name} afronden",
+      "description": "De entiteiten van {name} zijn overgenomen. Nog te doen:\n\n1. Deze automatiseringen en scripts corrigeren: vervang `espsomfy_rts.` door `espsomfy_rts_enhanced.` (zelfde actienaam) en kies de apparaatacties opnieuw.\n{calls}\n2. De nu lege oorspronkelijke vermelding verwijderen: Instellingen › Apparaten & diensten › ESPSomfy RTS › ⋮ › Verwijderen.\n3. De oorspronkelijke integratie in HACS verwijderen, anders biedt ze het bord opnieuw aan.\n\nDit bericht verdwijnt vanzelf zodra alles gedaan is."
+    },
+    "origin_firmware": {
+      "title": "{name} draait de originele firmware {version}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name} draait de originele firmware {version}",
+            "description": "Dit apparaat kan de huidige versies niet via een online update ontvangen: het raadpleegt alleen de originele repository. De overstap gaat via een volledige installatie over USB, die **het geheugen wist** (zie de [installatiehandleiding]({guide})).\n\nMaak eerst een back-up: die bevat uw apparaten, hun afstandsbedieningen en de **rolling codes**, zonder welke de motoren niet meer reageren.\n\nDe integratie blijft werken met {version}; er is geen haast. Verzenden slaat een back-up op in Home Assistant."
+          }
+        },
+        "error": {
+          "backup_failed": "De back-up is mislukt: het apparaat antwoordde niet of weigerde."
+        },
+        "abort": {
+          "backup_done": "Back-up opgeslagen in Home Assistant.\n\nDownload hem: {link} (link {minutes} minuten geldig).\n\nVolg daarna de [installatiehandleiding]({guide}): back-up (gedaan), flashen, herstellen. Controleer na het herstellen de radiopinnen: een back-up van vóór v2.5.0 herstelt ze niet correct.",
+          "device_unavailable": "Het apparaat is momenteel niet geladen in Home Assistant. Probeer het opnieuw zodra het bereikbaar is."
+        }
+      }
+    },
+    "v3_usb_required": {
+      "title": "{name}: v3 wordt via USB geïnstalleerd",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name}: v3 wordt via USB geïnstalleerd",
+            "description": "Versie {latest} is beschikbaar, maar kan vanaf {version} niet via een online update worden geïnstalleerd: de partitietabel is anders. De overstap gebeurt via een USB-kabel met de [webinstaller]({installer}) (zie de [migratiehandleiding]({guide})).\n\nMaak eerst een back-up: die bevat uw apparaten, hun afstandsbedieningen en de **rolling codes**, zonder welke de motoren niet meer reageren.\n\nDe integratie blijft werken met {version}; er is geen haast. Verzenden slaat een back-up op in Home Assistant."
+          }
+        },
+        "error": {
+          "backup_failed": "De back-up is mislukt: het apparaat antwoordde niet of weigerde."
+        },
+        "abort": {
+          "backup_done": "Back-up opgeslagen in Home Assistant.\n\nDownload hem: {link} (link {minutes} minuten geldig).\n\nOpen daarna de [webinstaller]({installer}): flash v3 via de USB-kabel en zet daarna deze back-up terug (zie de [migratiehandleiding]({guide})).",
+          "device_unavailable": "Het apparaat is momenteel niet geladen in Home Assistant. Probeer het opnieuw zodra het bereikbaar is."
+        }
+      }
+    }
+  }
+}

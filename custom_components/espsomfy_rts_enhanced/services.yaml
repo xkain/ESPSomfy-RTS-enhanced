@@ -214,6 +214,39 @@ send_step_command:
         number:
           min: 0
           max: 50
+set_my_position:
+  name: Set My Position
+  description: Brings the device to this position then stores it as the favourite one, like a long press on My
+  target:
+    entity:
+      integration: espsomfy_rts_enhanced
+      domain: cover
+  fields:
+    position:
+      name: Position
+      description: Favourite position
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+    tilt_position:
+      name: Tilt position
+      description: Favourite tilt position
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+    learn:
+      name: Already learned by the motor
+      description: The motor already knows this position and the device stands on it; record it without sending anything
+      required: false
+      default: false
+      selector:
+        boolean:
 reboot:
   name: Reboot
   description: Reboot the ESPSomfy Device
@@ -221,8 +254,6 @@ reboot:
     entity:
       integration: espsomfy_rts_enhanced
       domain: button
-      supported_features:
-        - fan.FanEntityFeature.SET_SPEED
 
 backup:
   name: Backup
@@ -231,8 +262,120 @@ backup:
     entity:
       integration: espsomfy_rts_enhanced
       domain: button
-      supported_features:
-        - fan.FanEntityFeature.OSCILLATE
+
+delete_backups:
+  target:
+    entity:
+      integration: espsomfy_rts_enhanced
+      domain: button
+  fields:
+    keep:
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 100
+          mode: box
 
 
 
+
+create_schedule:
+  target:
+    entity:
+      integration: espsomfy_rts_enhanced
+      domain: cover
+  fields:
+    days:
+      required: true
+      selector:
+        select:
+          multiple: true
+          translation_key: schedule_days
+          options: [mon, tue, wed, thu, fri, sat, sun]
+    time_ref:
+      default: clock
+      selector:
+        select:
+          translation_key: schedule_time_ref
+          options: [clock, sunrise, sunset]
+    time:
+      selector:
+        time:
+    offset:
+      default: 0
+      selector:
+        number:
+          min: -720
+          max: 720
+          unit_of_measurement: min
+          mode: box
+    action:
+      default: position
+      selector:
+        select:
+          translation_key: schedule_action
+          options: [position, my, tilt_only]
+    position:
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+    tilt_position:
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+    name:
+      selector:
+        text:
+    enabled:
+      default: true
+      selector:
+        boolean:
+
+create_scene_schedule:
+  target:
+    entity:
+      integration: espsomfy_rts_enhanced
+      domain: scene
+  fields:
+    days:
+      required: true
+      selector:
+        select:
+          multiple: true
+          translation_key: schedule_days
+          options: [mon, tue, wed, thu, fri, sat, sun]
+    time_ref:
+      default: clock
+      selector:
+        select:
+          translation_key: schedule_time_ref
+          options: [clock, sunrise, sunset]
+    time:
+      selector:
+        time:
+    offset:
+      default: 0
+      selector:
+        number:
+          min: -720
+          max: 720
+          unit_of_measurement: min
+          mode: box
+    name:
+      selector:
+        text:
+    enabled:
+      default: true
+      selector:
+        boolean:
+
+delete_schedule:
+  target:
+    entity:
+      integration: espsomfy_rts_enhanced
+      domain: switch

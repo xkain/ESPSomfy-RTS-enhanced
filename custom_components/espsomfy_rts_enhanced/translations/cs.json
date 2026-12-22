@@ -1,0 +1,685 @@
+{
+  "config": {
+    "abort": {
+      "no_devices_found": "V síti nebyla nalezena žádná zařízení",
+      "single_instance_allowed": "Již nakonfigurováno. Je možná pouze jedna konfigurace.",
+      "reauth_successful": "Opětovné ověření bylo úspěšné",
+      "reconfigure_successful": "Změna konfigurace byla úspěšná",
+      "wrong_device": "Na této adrese odpovídá jiná jednotka ESPSomfy-RTS",
+      "already_configured": "Toto zařízení je již nastaveno",
+      "already_in_progress": "Nastavení tohoto zařízení již probíhá",
+      "adopt_origin_gone": "Položka původní integrace byla mezitím smazána: přidejte desku běžným způsobem."
+    },
+    "error": {
+      "cannot_connect": "Nepodařilo se připojit",
+      "discovery_error": "Jednotka nenalezena",
+      "invalid_host": "Neplatný název hostitele nebo IP adresa",
+      "unknown": "Neočekávaná chyba",
+      "invalid_password": "Neplatné uživatelské jméno nebo heslo",
+      "invalid_pin": "Neplatný kód PIN",
+      "login_error": "Neplatné přihlašovací údaje",
+      "too_many_attempts": "Příliš mnoho pokusů. Zkuste to znovu za {retry_after} s.",
+      "invalid_login": "Zařízení odmítlo přihlášení",
+      "adopt_origin_active": "Integrace ESPSomfy RTS je pro tuto desku stále aktivní.",
+      "adopt_not_approved": "Zaškrtněte „Schvaluji převzetí“ a pokračujte, nebo zavřete toto okno a zrušte to."
+    },
+    "step": {
+      "confirm": {
+        "data": {
+          "host": "Adresa jednotky ESPSomfy-RTS",
+          "username": "Uživatelské jméno",
+          "password": "Heslo",
+          "pin": "Kód PIN"
+        },
+        "title": "Nastavit ESPSomfy-RTS",
+        "description": "Zadejte možnosti zabezpečení nastavené ve vaší jednotce"
+      },
+      "user": {
+        "data": {
+          "host": "Adresa jednotky ESPSomfy-RTS",
+          "username": "Uživatelské jméno",
+          "password": "Heslo",
+          "pin": "Kód PIN"
+        },
+        "description": "Zadejte možnosti zabezpečení nastavené ve vaší jednotce",
+        "title": "Nastavit ESPSomfy-RTS"
+      },
+      "zeroconf_confirm": {
+        "data": {
+          "host": "Adresa jednotky ESPSomfy-RTS",
+          "username": "Uživatelské jméno",
+          "password": "Heslo",
+          "pin": "Kód PIN"
+        },
+        "description": "Chcete přidat {model} s ID serveru {server_id} do Home Assistant?",
+        "title": "Nalezena jednotka ESPSomfy-RTS"
+      },
+      "reauth_confirm": {
+        "data": {
+          "host": "Adresa jednotky ESPSomfy-RTS",
+          "username": "Uživatelské jméno",
+          "password": "Heslo",
+          "pin": "Kód PIN"
+        },
+        "description": "Tato jednotka vyžaduje ověření. Zadejte kód PIN nebo heslo nastavené v ESPSomfy-RTS, aby se k ní Home Assistant mohl připojit.",
+        "title": "Ověření ESPSomfy-RTS"
+      },
+      "reconfigure": {
+        "data": {
+          "host": "Adresa jednotky ESPSomfy-RTS",
+          "username": "Uživatelské jméno",
+          "password": "Heslo",
+          "pin": "Kód PIN"
+        },
+        "description": "Změňte adresu jednotky nebo přihlašovací údaje nastavené v ESPSomfy-RTS.",
+        "title": "Překonfigurovat ESPSomfy-RTS"
+      },
+      "adopt_menu": {
+        "title": "Tato deska je už nastavená",
+        "description": "{name} ({host}) už spravuje původní integrace ESPSomfy RTS, s {count} entitami.\n\nMůžete zde převzít její entity a zachovat jejich názvy, historii a nástěnky, nebo desku přidat zvlášť, s novými entitami.",
+        "menu_options": {
+          "adopt_precondition": "Převzít její entity (před jakoukoli změnou uvidíte podrobnosti a schválíte je)",
+          "add_apart": "Přidat zvlášť (nové entity; původní integrace zůstane beze změny)"
+        }
+      },
+      "adopt_precondition": {
+        "title": "Nejprve vypněte původní integraci",
+        "description": "Home Assistant nepřesune entitu, která je v provozu. Vypněte sami položku {name} v původní integraci:\n\n1. Nastavení › Zařízení a služby › ESPSomfy RTS\n2. Nabídka ⋮ u {name} › Zakázat\n\nPak se sem vraťte a odešlete. Vypnutí nic nemaže: entity i historie zůstanou až do vašeho schválení."
+      },
+      "adopt_summary": {
+        "title": "Převzetí {name}",
+        "description": "Toto se stane. Zatím se nic nezměnilo.\n\n**Převzaté entity: {count}** ({domains}), se zobrazovaným názvem, historií a oblastí.\n\n**Automatizace a skripty k opravě potom:**\n{calls}\n\nDoména akcí se mění: z `espsomfy_rts.` se stává `espsomfy_rts_enhanced.` (stejný název akce). Tyto automatizace se nemění; seznam zůstane v Opravách.\n\n**Zde bez obdoby:**\n{orphans}",
+        "data": {
+          "adopt_drop_orphans": "Odebrat i entity bez obdoby",
+          "approve": "Schvaluji převzetí"
+        },
+        "data_description": {
+          "adopt_drop_orphans": "Jinak zůstanou v původní integraci, nedostupné.",
+          "approve": "Entity přejdou do ESPSomfy-RTS Enhanced. Původní integrace zůstane nainstalovaná, bez entit: odeberete ji sami."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "ESPSomfy-RTS",
+        "description": "Zařízení, skupiny, scény, plány a zálohy se upravují v panelu ESPSomfy RTS. Otevírá se tlačítkem v horní části stránky integrace vedle „Přidat hub“ nebo z postranního panelu, pokud jste tam přidali jeho položku.",
+        "data": {
+          "dev_channel": "Vývojářský kanál"
+        },
+        "data_description": {
+          "dev_channel": "Aktualizace firmwaru mohou nabízet i nejnovější vývojovou verzi, zveřejněnou při každé změně. Určeno k testování: taková verze může být nestabilní."
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "reboot": {
+        "name": "Restartovat"
+      },
+      "backup": {
+        "name": "Zálohovat"
+      },
+      "download_backup": {
+        "name": "Stáhnout zálohu"
+      }
+    },
+    "update": {
+      "firmware": {
+        "name": "Firmware ESP32"
+      }
+    },
+    "binary_sensor": {
+      "sun_sensor": {
+        "name": "Sluneční svit"
+      },
+      "wind_sensor": {
+        "name": "Vítr"
+      }
+    },
+    "sensor": {
+      "remote_rssi": {
+        "name": "Vysílač {index}"
+      },
+      "schedule_next_time": {
+        "name": "{name} ({time}) další spuštění"
+      },
+      "host_name": {
+        "name": "Název hostitele"
+      },
+      "chip_model": {
+        "name": "Typ čipu"
+      },
+      "hardware_profile": {
+        "name": "Hardwarový profil"
+      },
+      "reset_reason": {
+        "name": "Poslední restart",
+        "state": {
+          "poweron": "Výpadek napájení",
+          "ext": "Tlačítko reset",
+          "sw": "Vyžádaný restart (rozhraní nebo aktualizace)",
+          "panic": "Interní chyba",
+          "int_wdt": "Bezpečnostní restart (přerušení)",
+          "task_wdt": "Bezpečnostní restart (zablokovaná úloha)",
+          "wdt": "Bezpečnostní restart",
+          "deepsleep": "Probuzení z režimu spánku",
+          "brownout": "Nedostatečné napájecí napětí",
+          "sdio": "Reset SDIO",
+          "prevent_time": "Preventivní restart (pevný čas)",
+          "prevent_heap": "Preventivní restart (málo paměti)",
+          "unknown": "Neznámá příčina"
+        }
+      },
+      "boot_time": {
+        "name": "Spuštěno"
+      },
+      "net_connected_since": {
+        "name": "Připojeno k síti od"
+      },
+      "conn_type": {
+        "name": "Připojení"
+      },
+      "wifi_sensor": {
+        "name": "Síla signálu Wi-Fi"
+      },
+      "wifi_ssid": {
+        "name": "SSID Wi-Fi"
+      },
+      "wifi_channel": {
+        "name": "Kanál Wi-Fi"
+      },
+      "eth_speed": {
+        "name": "Rychlost připojení"
+      },
+      "eth_full_duplex": {
+        "name": "Plný duplex"
+      },
+      "free_memory": {
+        "name": "Volná paměť"
+      },
+      "max_memory": {
+        "name": "Největší volný blok"
+      },
+      "min_memory": {
+        "name": "Minimální volná paměť"
+      },
+      "ip_addresss": {
+        "name": "IP adresa"
+      },
+      "schedule_last_run": {
+        "name": "{name} ({time}) poslední spuštění"
+      },
+      "last_backup": {
+        "name": "Poslední záloha"
+      }
+    },
+    "switch": {
+      "sun_mode_switch": {
+        "name": "Sluneční čidlo"
+      },
+      "dry_contact_switch": {
+        "name": "Bezpotenciálový kontakt"
+      },
+      "schedule_enabled": {
+        "name": "{name} ({time})"
+      }
+    },
+    "event": {
+      "listener": {
+        "state_attributes": {
+          "event_type": {
+            "name": "Typ stisku",
+            "state": {
+              "up": "Nahoru",
+              "down": "Dolů",
+              "my": "My",
+              "my_up": "My + Nahoru",
+              "my_down": "My + Dolů",
+              "up_down": "Nahoru + Dolů",
+              "my_up_down": "My + Nahoru + Dolů",
+              "prog": "Prog",
+              "sun_flag": "Slunce zapnuto",
+              "flag": "Slunce vypnuto",
+              "step_up": "Krok nahoru",
+              "step_down": "Krok dolů",
+              "toggle": "Přepnout",
+              "favorite": "Oblíbená",
+              "stop": "Stop"
+            }
+          }
+        }
+      }
+    },
+    "cover": {
+      "home": {
+        "name": "Celý dům"
+      }
+    }
+  },
+  "services": {
+    "open_shade": {
+      "name": "Otevřít zařízení",
+      "description": "Úplně otevře zařízení"
+    },
+    "close_shade": {
+      "name": "Zavřít zařízení",
+      "description": "Úplně zavře zařízení"
+    },
+    "stop_shade": {
+      "name": "Zastavit zařízení",
+      "description": "Zastaví zařízení v aktuální poloze"
+    },
+    "set_shade_position": {
+      "name": "Nastavit polohu",
+      "description": "Nastaví polohu otevření zařízení v procentech",
+      "fields": {
+        "position": {
+          "name": "Poloha",
+          "description": "Cílová poloha zařízení"
+        }
+      }
+    },
+    "tilt_open": {
+      "name": "Otevřít natočení",
+      "description": "Natočí lamely do otevřené polohy"
+    },
+    "tilt_close": {
+      "name": "Zavřít natočení",
+      "description": "Natočí lamely do zavřené polohy"
+    },
+    "set_tilt_position": {
+      "name": "Nastavit natočení",
+      "description": "Nastaví natočení lamel v procentech",
+      "fields": {
+        "tilt_position": {
+          "name": "Natočení",
+          "description": "Cílové natočení lamel"
+        }
+      }
+    },
+    "set_current_position": {
+      "name": "Vynutit aktuální polohu",
+      "description": "Nastaví aktuální polohu v HA bez ovládání motoru",
+      "fields": {
+        "position": {
+          "name": "Poloha",
+          "description": "Hodnota polohy k uložení"
+        }
+      }
+    },
+    "set_current_tilt_position": {
+      "name": "Vynutit aktuální natočení",
+      "description": "Nastaví aktuální natočení v HA bez ovládání motoru",
+      "fields": {
+        "tilt_position": {
+          "name": "Natočení",
+          "description": "Hodnota natočení k uložení"
+        }
+      }
+    },
+    "set_sunny": {
+      "name": "Nastavit stav slunce",
+      "description": "Odešle motoru povel, zda svítí slunce, nebo ne",
+      "fields": {
+        "sunny": {
+          "name": "Slunečno",
+          "description": "Zaškrtněte, pokud svítí slunce"
+        }
+      }
+    },
+    "set_windy": {
+      "name": "Nastavit stav větru",
+      "description": "Odešle motoru povel, zda fouká vítr, nebo ne",
+      "fields": {
+        "windy": {
+          "name": "Větrno",
+          "description": "Zaškrtněte, pokud fouká vítr"
+        }
+      }
+    },
+    "send_command": {
+      "name": "Odeslat povel RTS",
+      "description": "Odešle libovolný surový povel protokolem RTS",
+      "fields": {
+        "command": {
+          "name": "Povel",
+          "description": "Povel RTS k odeslání"
+        },
+        "repeat": {
+          "name": "Opakování",
+          "description": "Kolikrát se povel zopakuje"
+        }
+      }
+    },
+    "send_step_command": {
+      "name": "Odeslat krokový povel",
+      "description": "Odešle povel k pohybu po krocích",
+      "fields": {
+        "direction": {
+          "name": "Směr",
+          "description": "Směr kroku (Nahoru / Dolů)"
+        },
+        "step_size": {
+          "name": "Velikost kroku",
+          "description": "Velikost kroku (maximum je 127)"
+        },
+        "repeat": {
+          "name": "Opakování",
+          "description": "Kolikrát se povel zopakuje"
+        }
+      }
+    },
+    "reboot": {
+      "name": "Restartovat",
+      "description": "Restartuje jednotku ESPSomfy-RTS"
+    },
+    "backup": {
+      "name": "Zálohovat",
+      "description": "Spustí zálohu konfigurace jednotky ESPSomfy-RTS"
+    },
+    "set_my_position": {
+      "name": "Nastavit polohu My",
+      "description": "Přesune zařízení do této polohy a uloží ji jako oblíbenou, jako dlouhé stisknutí My. Opětovné zadání aktuální hodnoty ji vymaže.",
+      "fields": {
+        "position": {
+          "name": "Oblíbená poloha",
+          "description": "Oblíbená poloha zařízení"
+        },
+        "tilt_position": {
+          "name": "Oblíbené natočení",
+          "description": "Oblíbené natočení lamel"
+        },
+        "learn": {
+          "name": "Motor ji už zná",
+          "description": "Motor tuto polohu už zná a zařízení v ní stojí: uložit ji bez odeslání čehokoli"
+        }
+      }
+    },
+    "delete_backups": {
+      "name": "Smazat zálohy",
+      "description": "Smaže soubory záloh jednotky uložené v Home Assistant. Samotné jednotky se to nedotkne.",
+      "fields": {
+        "keep": {
+          "name": "Ponechat",
+          "description": "Počet nejnovějších záloh, které se ponechají. 0 smaže všechny."
+        }
+      }
+    },
+    "create_schedule": {
+      "name": "Vytvořit plán",
+      "description": "Vytvoří v jednotce plán pro toto zařízení nebo skupinu. Běží přímo v jednotce, Home Assistant nemusí být spuštěný.",
+      "fields": {
+        "days": {
+          "name": "Dny",
+          "description": "Dny, kdy se plán spouští."
+        },
+        "time_ref": {
+          "name": "Výchozí čas",
+          "description": "Pevný čas, nebo východ či západ slunce."
+        },
+        "time": {
+          "name": "Čas",
+          "description": "Povinné pro pevný čas."
+        },
+        "offset": {
+          "name": "Posun",
+          "description": "Minuty před (záporné) nebo po východu či západu slunce."
+        },
+        "action": {
+          "name": "Akce",
+          "description": "Co plán provede."
+        },
+        "position": {
+          "name": "Poloha",
+          "description": "Cílová poloha, 100 = otevřeno."
+        },
+        "tilt_position": {
+          "name": "Natočení",
+          "description": "Cílové natočení, 100 = otevřeno."
+        },
+        "name": {
+          "name": "Název",
+          "description": "Výchozí je název zařízení."
+        },
+        "enabled": {
+          "name": "Zapnuto",
+          "description": "Vytvořit jako aktivní."
+        }
+      }
+    },
+    "create_scene_schedule": {
+      "name": "Vytvořit plán scény",
+      "description": "Vytvoří v jednotce plán, který spustí tuto scénu. Běží přímo v jednotce, Home Assistant nemusí být spuštěný.",
+      "fields": {
+        "days": {
+          "name": "Dny",
+          "description": "Dny, kdy se plán spouští."
+        },
+        "time_ref": {
+          "name": "Výchozí čas",
+          "description": "Pevný čas, nebo východ či západ slunce."
+        },
+        "time": {
+          "name": "Čas",
+          "description": "Povinné pro pevný čas."
+        },
+        "offset": {
+          "name": "Posun",
+          "description": "Minuty před (záporné) nebo po východu či západu slunce."
+        },
+        "name": {
+          "name": "Název",
+          "description": "Výchozí je název scény."
+        },
+        "enabled": {
+          "name": "Zapnuto",
+          "description": "Vytvořit jako aktivní."
+        }
+      }
+    },
+    "delete_schedule": {
+      "name": "Smazat plán",
+      "description": "Smaže plán v jednotce. Jako cíl zvolte přepínač plánu."
+    }
+  },
+  "exceptions": {
+    "schedule_time_sunrise": {
+      "message": "Východ slunce"
+    },
+    "schedule_time_sunset": {
+      "message": "Západ slunce"
+    },
+    "release_notes_firmware_banner": {
+      "message": "> **Poznámka:** Tímto se aktualizuje firmware řídicí desky ESP32 — samostatný projekt, odlišný od integrace Home Assistant *ESPSomfy-RTS-enhanced* nainstalované přes HACS. Jejich čísla verzí jsou na sobě nezávislá."
+    },
+    "release_notes_no_description": {
+      "message": "Popis není k dispozici."
+    },
+    "release_notes_fetch_error_status": {
+      "message": "Nelze načíst poznámky k vydání (kód GitHub: {status})"
+    },
+    "release_notes_fetch_error_exception": {
+      "message": "Chyba při načítání poznámek k vydání."
+    },
+    "ota_no_image": {
+      "message": "Žádný obraz {version} pro desku {board} (rozložení oddílů {layout})"
+    },
+    "ota_download_http": {
+      "message": "Stažení firmwaru selhalo: HTTP {status}"
+    },
+    "ota_download_truncated": {
+      "message": "Stažený firmware je neúplný: {received}/{expected} bajtů"
+    },
+    "ota_download_checksum": {
+      "message": "Stažený firmware neodpovídá zveřejněnému kontrolnímu součtu"
+    },
+    "ota_device_unreachable": {
+      "message": "Jednotka na adrese {host} je nedostupná"
+    },
+    "ota_upload_interrupted": {
+      "message": "Nahrávání firmwaru do {host} bylo přerušeno: {error}"
+    },
+    "ota_device_refused": {
+      "message": "Jednotka odmítla firmware (HTTP {status}): {desc}"
+    },
+    "ota_install_mode_missing": {
+      "message": "V jednotce na adrese {host} chybí záchranný firmware: přeinstalujte ho tlačítkem Přeinstalovat na dlaždici Prostor pro firmware"
+    },
+    "ota_install_mode_timeout": {
+      "message": "Jednotka na adrese {host} neodpověděla ze záchranného firmwaru; po 10 minutách se sama vrátí k hlavnímu firmwaru"
+    },
+    "ota_no_answer": {
+      "message": "Jednotka neodpověděla do 3 minut po aktualizaci; zkontrolujte ji na adrese {host}"
+    },
+    "ota_rolled_back": {
+      "message": "Jednotka se restartovala s verzí {running} místo {version} (návrat zpět?)"
+    },
+    "ota_backup_failed": {
+      "message": "Záloha konfigurace selhala, aktualizace byla zrušena"
+    },
+    "ota_no_version": {
+      "message": "Žádná verze firmwaru k instalaci"
+    },
+    "ota_failed": {
+      "message": "Aktualizace firmwaru selhala: {error}"
+    },
+    "device_unreachable": {
+      "message": "Jednotka na adrese {host} je nedostupná"
+    },
+    "command_failed": {
+      "message": "Jednotka odmítla {command} (HTTP {status}): {error}"
+    },
+    "command_unauthorized": {
+      "message": "Jednotka odmítla {command}: zadejte znovu kód PIN nebo heslo v integraci"
+    },
+    "backup_failed": {
+      "message": "Zálohování konfigurace {host} selhalo"
+    },
+    "not_supported_for_group": {
+      "message": "Tato akce se na skupinu nevztahuje"
+    },
+    "backup_delete_failed": {
+      "message": "Zálohy nelze smazat: {error}"
+    },
+    "backup_download_title": {
+      "message": "Záloha {device}"
+    },
+    "backup_download_message": {
+      "message": "Stažení: {link}. Odkaz platí {minutes} min; soubor se obnovuje z rozhraní samotné jednotky."
+    },
+    "schedule_needs_time": {
+      "message": "Plán s pevným časem potřebuje čas."
+    },
+    "schedule_needs_position": {
+      "message": "Přesun do polohy potřebuje polohu."
+    },
+    "schedule_needs_tilt": {
+      "message": "Pouze natočení potřebuje natočení."
+    },
+    "schedule_mixed_group": {
+      "message": "Tato skupina mísí obrácené a běžné členy: jednotka by jim poslala stejnou hodnotu. Vytvořte jeden plán pro každé zařízení."
+    },
+    "schedules_unsupported": {
+      "message": "Tento firmware neumí spravovat plány z Home Assistant."
+    },
+    "my_learn_unsupported": {
+      "message": "Tento firmware zařízením pohne, aby uložil polohu My: spusťte akci znovu bez „Motor ji už zná“."
+    },
+    "not_a_schedule": {
+      "message": "{entity_id} není plán."
+    },
+    "schedule_needs_target": {
+      "message": "Vyberte zařízení nebo skupinu."
+    },
+    "schedule_needs_days": {
+      "message": "Vyberte alespoň jeden den."
+    },
+    "name_too_long": {
+      "message": "Jednotka uchová nejvýše {max} znaků; písmeno s diakritikou se počítá za dva."
+    },
+    "registry_sync_title": {
+      "message": "ESPSomfy-RTS"
+    },
+    "registry_not_sent": {
+      "message": "Jednotka nepřijala změnu provedenou u „{name}“: nebyla dostupná nebo ji odmítla. Změna zůstává jen v Home Assistant."
+    },
+    "adopt_origin_active": {
+      "message": "Položka {name} původní integrace je znovu aktivní: vypněte ji, aby se převzetí dokončilo."
+    },
+    "ota_v3_usb": {
+      "message": "Verzi {version} nelze z v2 nainstalovat online aktualizací: nainstalujte ji přes kabel USB pomocí webového instalátoru ({installer})."
+    }
+  },
+  "selector": {
+    "schedule_days": {
+      "options": {
+        "mon": "Pondělí",
+        "tue": "Úterý",
+        "wed": "Středa",
+        "thu": "Čtvrtek",
+        "fri": "Pátek",
+        "sat": "Sobota",
+        "sun": "Neděle"
+      }
+    },
+    "schedule_time_ref": {
+      "options": {
+        "clock": "Pevný čas",
+        "sunrise": "Východ slunce",
+        "sunset": "Západ slunce"
+      }
+    },
+    "schedule_action": {
+      "options": {
+        "position": "Přejet do polohy",
+        "my": "Přejet do oblíbené polohy (My)",
+        "tilt_only": "Pouze natočení"
+      }
+    }
+  },
+  "issues": {
+    "finish_adoption": {
+      "title": "Dokončit převzetí {name}",
+      "description": "Entity {name} byly převzaty. Zbývá:\n\n1. Opravit tyto automatizace a skripty: nahraďte `espsomfy_rts.` za `espsomfy_rts_enhanced.` (stejný název akce) a znovu vyberte akce zařízení.\n{calls}\n2. Smazat původní, nyní prázdnou položku: Nastavení › Zařízení a služby › ESPSomfy RTS › ⋮ › Smazat.\n3. Odinstalovat původní integraci v HACS, jinak desku nabídne znovu.\n\nTato zpráva zmizí sama, až bude vše hotovo."
+    },
+    "origin_firmware": {
+      "title": "{name} běží na původním firmwaru {version}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name} běží na původním firmwaru {version}",
+            "description": "Toto zařízení nemůže dostat aktuální verze aktualizací online: kontroluje jen původní repozitář. Přechod vyžaduje úplnou instalaci přes USB, která **vymaže jeho paměť** (viz [instalační příručka]({guide})).\n\nPředtím si uložte zálohu: obsahuje vaše zařízení, jejich ovladače a **plovoucí kódy**, bez kterých by motory přestaly reagovat.\n\nIntegrace s verzí {version} funguje dál; nic nespěchá. Odesláním se uloží záloha do Home Assistantu."
+          }
+        },
+        "error": {
+          "backup_failed": "Záloha selhala: zařízení neodpovědělo nebo ji odmítlo."
+        },
+        "abort": {
+          "backup_done": "Záloha uložena do Home Assistantu.\n\nStáhněte ji: {link} (odkaz platí {minutes} minut).\n\nPak postupujte podle [instalační příručky]({guide}): záloha (hotovo), nahrání, obnovení. Po obnovení zkontrolujte piny rádia: záloha starší než v2.5.0 je neobnoví správně.",
+          "device_unavailable": "Zařízení teď není v Home Assistantu načtené. Zkuste to znovu, až bude dostupné."
+        }
+      }
+    },
+    "v3_usb_required": {
+      "title": "{name}: v3 se instaluje přes USB",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name}: v3 se instaluje přes USB",
+            "description": "Verze {latest} je k dispozici, ale z verze {version} ji nelze nainstalovat online aktualizací: má jinou tabulku oddílů. Přechod se provádí přes kabel USB pomocí [webového instalátoru]({installer}) (viz [průvodce migrací]({guide})).\n\nPředtím si uložte zálohu: obsahuje vaše zařízení, jejich ovladače a **plovoucí kódy**, bez kterých by motory přestaly reagovat.\n\nIntegrace s verzí {version} funguje dál; nic nespěchá. Odesláním se uloží záloha do Home Assistantu."
+          }
+        },
+        "error": {
+          "backup_failed": "Záloha selhala: zařízení neodpovědělo nebo ji odmítlo."
+        },
+        "abort": {
+          "backup_done": "Záloha uložena do Home Assistantu.\n\nStáhněte ji: {link} (odkaz platí {minutes} minut).\n\nPoté otevřete [webový instalátor]({installer}): nahrajte v3 přes kabel USB a pak obnovte tuto zálohu (viz [průvodce migrací]({guide})).",
+          "device_unavailable": "Zařízení teď není v Home Assistantu načtené. Zkuste to znovu, až bude dostupné."
+        }
+      }
+    }
+  }
+}

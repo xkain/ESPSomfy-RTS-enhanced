@@ -8,19 +8,19 @@ import aiohttp
 
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.helpers import entity_platform
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
-    DOMAIN,
     EVT_CONNECTED,
     EVT_GROUPSTATE,
     EVT_SCHEDULEREMOVED,
     EVT_SCHEDULESTATE,
     EVT_SHADESTATE,
 )
-from .controller import ESPSomfyController
+from .controller import ESPSomfyController, ota_error
 from .entity import (
     ESPSomfyEntity,
     async_get_schedule_time_labels,
@@ -35,7 +35,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up shades for the shade controller."""
-    controller = hass.data[DOMAIN][config_entry.entry_id]
+    controller = config_entry.runtime_data
     new_entities = []
     data = controller.api.get_config()
     if "serverId" in data:
@@ -75,7 +75,7 @@ async def async_setup_entry(
         # A transient failure here must not take down shade/group switches above.
         try:
             schedules = await controller.api.load_schedules() or []
-        except aiohttp.ClientError:
+        except (aiohttp.ClientError, TimeoutError):
             schedules = []
         if schedules:
             sun_labels = await async_get_schedule_time_labels(hass)
@@ -95,6 +95,16 @@ async def async_setup_entry(
     if new_entities:
         async_add_entities(new_entities)
 
+    entity_platform.async_get_current_platform().async_register_entity_service(
+        "delete_schedule", {}, _delete_schedule
+    )
+
+
+async def _delete_schedule(entity: SwitchEntity, call: ServiceCall) -> None:
+    if not isinstance(entity, ESPSomfyScheduleSwitch):
+        raise ota_error("not_a_schedule", entity_id=entity.entity_id)
+    await entity.controller.api.delete_schedule(entity.schedule_id)
+
 
 class ESPSomfySunSwitch(ESPSomfyEntity, SwitchEntity):
     """A sun flag switch for toggling sun mode."""
@@ -107,7 +117,6 @@ class ESPSomfySunSwitch(ESPSomfyEntity, SwitchEntity):
         self._group_id = None
         self._attr_icon = "mdi:white-balance-sunny"
 
-        # Normes de nommage et traduction HA
         self._attr_has_entity_name = True
         self._attr_translation_key = "sun_mode_switch"
         self._attr_entity_category = EntityCategory.CONFIG
@@ -195,7 +204,6 @@ class ESPSomfyBinarySwitch(ESPSomfyEntity, SwitchEntity):
         self._shade_id = None
         self._group_id = None
 
-        # Normes de nommage et traduction HA
         self._attr_has_entity_name = True
         self._attr_translation_key = "dry_contact_switch"
 
@@ -203,6 +211,7 @@ class ESPSomfyBinarySwitch(ESPSomfyEntity, SwitchEntity):
         self._shade_id = data["shadeId"]
         self._available = True
         self._attr_unique_id = f"binaryswitch_{controller.unique_id}_{self._shade_id}"
+        self._state_vocab = int(data.get("stateVocab", 0) or 0)
         self._flip_commands = False
         if "flipCommands" in data:
             self._flip_commands = bool(data["flipCommands"])
@@ -223,7 +232,7 @@ class ESPSomfyBinarySwitch(ESPSomfyEntity, SwitchEntity):
             self.async_write_ha_state()
         elif (
             "position" in self._controller.data
-            and self._controller.data["shadeId"] == self._shade_id
+            and self._controller.data.get("shadeId") == self._shade_id
         ):
             self._attr_is_on = bool((int(self._controller.data["position"])) > 0)
             self.async_write_ha_state()
@@ -232,6 +241,19 @@ class ESPSomfyBinarySwitch(ESPSomfyEntity, SwitchEntity):
     def available(self) -> bool:
         """Indicates whether the shade is available."""
         return self._available
+
+    @property
+    def icon(self) -> str | None:
+        """Icon following the state vocabulary chosen on the device."""
+        on = bool(self.is_on)
+        match self._state_vocab:
+            case 1:
+                return "mdi:lightbulb-on" if on else "mdi:lightbulb-outline"
+            case 2:
+                return "mdi:door-open" if on else "mdi:door-closed"
+            case 3:
+                return "mdi:play-circle" if on else "mdi:stop-circle-outline"
+        return None
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the entity on."""
@@ -290,6 +312,11 @@ class ESPSomfyScheduleSwitch(ESPSomfyEntity, SwitchEntity):
         }
         self._available = True
         self._attr_is_on = bool(schedule.get("enabled"))
+
+    @property
+    def schedule_id(self) -> int:
+        """Id of the schedule on the device."""
+        return self._schedule_id
 
     def _handle_coordinator_update(self) -> None:
         """Handle updated data from the coordinator."""

@@ -7,7 +7,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN, EVT_CONNECTED, EVT_GROUPSTATE, EVT_SHADESTATE
+from .const import EVT_CONNECTED, EVT_GROUPSTATE, EVT_SHADESTATE
 from .controller import ESPSomfyController
 from .entity import ESPSomfyEntity
 
@@ -18,7 +18,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up shades for the shade controller."""
-    controller = hass.data[DOMAIN][config_entry.entry_id]
+    controller = config_entry.runtime_data
     new_entities = []
     data = controller.api.get_config()
     if "serverId" in data:
@@ -74,9 +74,8 @@ class ESPSomfySunSensor(ESPSomfyEntity, BinarySensorEntity):
             self._attr_unique_id = f"sun_{controller.unique_id}_{self._shade_id}"
             self._sensor_type = "motor"
 
-        #Normes de nommage Home Assistant
         self._attr_has_entity_name = True
-        self._attr_translation_key = "sun_sensor"  # Utilisation de la propriété _attr officielle
+        self._attr_translation_key = "sun_sensor"
 
         if "flags" in data:
             self._attr_is_on = bool((int(data["flags"]) & 0x20) == 0x20)
@@ -146,9 +145,8 @@ class ESPSomfyWindSensor(ESPSomfyEntity, BinarySensorEntity):
             self._attr_unique_id = f"wind_{controller.unique_id}_{self._shade_id}"
             self._sensor_type = "motor"
 
-        #Normes de nommage Home Assistant
         self._attr_has_entity_name = True
-        self._attr_translation_key = "wind_sensor"  # Utilisation de la propriété _attr officielle
+        self._attr_translation_key = "wind_sensor"
 
         if "flags" in data:
             self._attr_is_on = bool((int(data["flags"]) & 0x10) == 0x10)

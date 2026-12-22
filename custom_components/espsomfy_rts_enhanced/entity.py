@@ -2,14 +2,36 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.entity import DeviceInfo, Entity
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN, MANUFACTURER, VERSION
+from .const import DOMAIN, MANUFACTURER
 from .controller import ESPSomfyController
+
+
+def hub_device_info(controller: ESPSomfyController) -> dict[str, Any]:
+    """Registry fields of the hub device."""
+    api = controller.api
+    info: dict[str, Any] = {
+        "identifiers": {(DOMAIN, controller.unique_id)},
+        "configuration_url": api.get_config_url(),
+        "name": controller.device_name,
+        "manufacturer": MANUFACTURER,
+        "model": api.model,
+        "sw_version": controller.version,
+        "serial_number": controller.server_id,
+    }
+    if hw := api.login_context.get("hardwareProfile"):
+        info["hw_version"] = hw
+    if api.mac:
+        # Ties the hub to the device record the router already has for the board.
+        info["connections"] = {(dr.CONNECTION_NETWORK_MAC, dr.format_mac(api.mac))}
+    return info
 
 
 def resolve_schedule_target(
@@ -17,10 +39,11 @@ def resolve_schedule_target(
 ) -> dict:
     """Find the shade/group a schedule targets, so its entities attach to that device.
 
-    Falls back to a minimal placeholder if the target can't be found (e.g. deleted since
-    the schedule was created) rather than raising - the entities still need somewhere to
-    attach.
+    A scene schedule stays on the hub, like the scene itself. Falls back to a minimal
+    placeholder if the target can't be found.
     """
+    if target_type == "scene":
+        return {}
     if target_type == "group":
         for group in controller.api.groups:
             if group.get("groupId") == target_id:
@@ -35,9 +58,7 @@ def resolve_schedule_target(
 async def async_get_schedule_time_labels(hass: HomeAssistant) -> dict[str, str]:
     """Fetch the "Sunrise"/"Sunset" words used by schedule_time_label(), once per platform.
 
-    Pulled from the "exceptions" translation category (the same free-text bucket used for
-    the release-notes banner) since entity.sensor/switch schemas don't support arbitrary
-    prose - only {placeholder} substitution into a fixed template.
+    Pulled from the "exceptions" translation category, the only free-text one.
     """
     prefix = f"component.{DOMAIN}.exceptions.schedule_time_"
     translations = await async_get_translations(
@@ -53,16 +74,23 @@ async def async_get_schedule_time_labels(hass: HomeAssistant) -> dict[str, str]:
     }
 
 
+async def async_translate(hass: HomeAssistant, key: str, **placeholders: Any) -> str:
+    """Free text of this integration in Home Assistant's language, English as fallback."""
+    path = f"component.{DOMAIN}.exceptions.{key}.message"
+    for language in (hass.config.language, "en"):
+        texts = await async_get_translations(
+            hass, language, "exceptions", integrations=[DOMAIN]
+        )
+        if path in texts:
+            return texts[path].format(**placeholders)
+    return key
+
+
 def schedule_time_label(schedule: dict, sun_labels: dict[str, str]) -> str:
     """Disambiguating time anchor for a schedule's entity display name.
 
-    Firmware schedules sharing the same target+days can also share the same free-text
-    "name" (see the firmware UI's "multi-horaires" grouping) - a clock entry and a
-    sunrise/sunset entry for the same target then collide on
-    translation_placeholders["name"], producing identical friendly names and
-    _2-suffixed entity_ids with no way to tell them apart. This gives each one a
-    distinct suffix instead: "09:00" for a clock entry, the translated "Sunrise"/
-    "Sunset" word for the other two.
+    Schedules sharing the same target and days can share the same name (the firmware UI's
+    multi-time grouping): "09:00" for a clock entry, "Sunrise"/"Sunset" for the others.
     """
     time_ref = schedule.get("timeRef")
     if time_ref == "clock":
@@ -76,11 +104,11 @@ def schedule_time_label(schedule: dict, sun_labels: dict[str, str]) -> str:
 class ESPSomfyEntity(CoordinatorEntity[ESPSomfyController], Entity):
     """Base entity for the ESPSomfy controller."""
 
-    def __init__(self, *, data: any, controller: ESPSomfyController) -> None:
+    def __init__(self, *, data: Any, controller: ESPSomfyController) -> None:
         """Initialize the entity."""
         super().__init__(coordinator=controller)
         self.controller = controller
-        self._data = data # Stockage des données (contient shadeId ou groupId le cas échéant)
+        self._data = data  # shadeId or groupId when relevant
 
     @property
     def should_poll(self) -> bool:
@@ -89,23 +117,18 @@ class ESPSomfyEntity(CoordinatorEntity[ESPSomfyController], Entity):
 
     @property
     def _via_device_id(self) -> str | None:
-        """Resolve the hub device's registry id for via_device_id.
-
-        via_device_id wants the hub's registry id, not its identifiers tuple,
-        and the hub device is created eagerly in async_setup_entry() so it
-        already exists by the time shade/group entities are added.
-        """
+        """Registry id of the hub, created here if this entity comes first."""
         if self.hass is None:
             return None
-        hub_device = dr.async_get(self.hass).async_get_device_by_identifier(
-            (DOMAIN, self.controller.unique_id), self.controller.config_entry_id
+        hub = dr.async_get(self.hass).async_get_or_create(
+            config_entry_id=self.controller.config_entry_id,
+            **hub_device_info(self.controller),
         )
-        return hub_device.id if hub_device is not None else None
+        return hub.id
 
     @property
     def device_info(self) -> DeviceInfo | None:
         """Device info."""
-        # Groupe
         if self._data and "groupId" in self._data:
             group_id = self._data["groupId"]
             return DeviceInfo(
@@ -113,10 +136,10 @@ class ESPSomfyEntity(CoordinatorEntity[ESPSomfyController], Entity):
                 name=self._data.get("name", f"Group {group_id}"),
                 manufacturer=MANUFACTURER,
                 model="ESPSomfy-RTS Group",
+                suggested_area=self.controller.api.room_name(self._data.get("roomId")),
                 via_device_id=self._via_device_id,
             )
 
-        # Équipement
         if self._data and "shadeId" in self._data:
             shade_id = self._data["shadeId"]
             return DeviceInfo(
@@ -124,16 +147,8 @@ class ESPSomfyEntity(CoordinatorEntity[ESPSomfyController], Entity):
                 name=self._data.get("name", f"Shade {shade_id}"),
                 manufacturer=MANUFACTURER,
                 model="ESPSomfy-RTS Device",
+                suggested_area=self.controller.api.room_name(self._data.get("roomId")),
                 via_device_id=self._via_device_id,
             )
 
-        # Hub, par défaut
-        return DeviceInfo(
-            configuration_url=self.controller.api.get_config_url(),
-            identifiers={(DOMAIN, self.controller.unique_id)},
-            name=self.controller.device_name,
-            manufacturer=MANUFACTURER,
-            model=f"ESPSomfy-RTS Enhanced Integration {VERSION}",
-            sw_version=self.controller.version,
-            hw_version=None,
-        )
+        return DeviceInfo(**hub_device_info(self.controller))

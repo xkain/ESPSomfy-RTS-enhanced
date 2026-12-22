@@ -5,10 +5,11 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+import aiohttp
 import voluptuous as vol
 
 from homeassistant import config_entries
-from homeassistant.components import zeroconf
+from homeassistant.helpers.service_info import zeroconf
 from homeassistant.const import (
     CONF_HOST,
     CONF_NAME,
@@ -17,16 +18,22 @@ from homeassistant.const import (
     CONF_USERNAME,
 )
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.data_entry_flow import AbortFlow, FlowResult
-from homeassistant.helpers import aiohttp_client
-from homeassistant.helpers.selector import (
-    TextSelector,
-    TextSelectorConfig,
-    TextSelectorType,
-)
+from homeassistant.helpers import entity_registry as er
+from homeassistant.data_entry_flow import FlowResult
+from homeassistant.helpers.selector import BooleanSelector
 from homeassistant.util.network import is_host_valid
 
-from .const import DOMAIN
+from .adoption import (
+    CONF_ADOPT_DROP_ORPHANS,
+    CONF_ADOPT_FROM,
+    CONF_ADOPT_NAMES,
+    orphans,
+    origin_entry,
+    origin_is_stopped,
+    references,
+    shown_names,
+)
+from .const import CONF_DEV_CHANNEL, DOMAIN
 from .controller import (
     DiscoveryError,
     ESPSomfyAPI,
@@ -35,32 +42,9 @@ from .controller import (
     LoginError,
 )
 
-DATA_SCHEMA = vol.Schema(
-    {
-        vol.Required(CONF_HOST, "Server Address"): TextSelector(
-            TextSelectorConfig(type=TextSelectorType.URL)
-        )
-    }
-)
-
 _LOGGER = logging.getLogger(__name__)
 
 
-async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, Any]:
-    """Validate the user input allows us to connect."""
-
-    session = aiohttp_client.async_get_clientsession(hass)
-    async with session.get(f'http://{data["host"]}/discovery') as resp:
-        if resp.status == 200:
-            pass
-        else:
-            raise DiscoveryError(f"{await resp.text()}")
-    return {"title": "ESPSomfy-RTS", "server_id": "A1"}
-
-
-# The ConfigFlow is only accessed when first setting up the integration.  This simply
-# collects the initial data from the user to determine whether the integration can
-# be installed.
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Configuration flow for ESPSomfyController."""
 
@@ -73,6 +57,11 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self.server_id = None
         self.host = None
         self._reauth_entry: config_entries.ConfigEntry | None = None
+        self._origin: config_entries.ConfigEntry | None = None
+        self._data: dict[str, Any] = {}
+        self._title = ""
+        self._stale: list[er.RegistryEntry] = []
+        self._names: dict[str, str] = {}
 
     @callback
     def _show_setup_form(
@@ -90,52 +79,65 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             description_placeholders=description_placeholders,
         )
 
+    async def _async_validate(
+        self, data: dict[str, Any]
+    ) -> tuple[ESPSomfyAPI | None, dict[str, str], dict[str, str]]:
+        """Reach the device with these settings; return the API or the form errors."""
+        errors: dict[str, str] = {}
+        placeholders: dict[str, str] = {}
+        try:
+            if not is_host_valid(data.get(CONF_HOST, "")):
+                raise InvalidHost
+            api = ESPSomfyAPI(self.hass, 0, data)
+            await api.discover()
+            await api.login(
+                {
+                    "username": data.get(CONF_USERNAME, ""),
+                    "password": data.get(CONF_PASSWORD, ""),
+                    "pin": data.get(CONF_PIN, ""),
+                }
+            )
+        except InvalidHost:
+            errors[CONF_HOST] = "invalid_host"
+        except DiscoveryError:
+            errors[CONF_HOST] = "discovery_error"
+        except LoginError as ex:
+            errors[ex.args[0]] = ex.args[1]
+            if len(ex.args) > 2:
+                placeholders["retry_after"] = str(ex.args[2])
+        except (aiohttp.ClientError, OSError):
+            errors["base"] = "cannot_connect"
+        except Exception:  # noqa: BLE001
+            _LOGGER.exception("Unexpected error while configuring ESPSomfy-RTS")
+            errors["base"] = "unknown"
+        else:
+            return api, errors, placeholders
+        return None, errors, placeholders
+
+    async def _async_security_type(self, host: str) -> int | None:
+        ctx = await ESPSomfyAPI(self.hass, 0, {CONF_HOST: host}).fetch_login_context()
+        return None if ctx is None else ctx.get("type", 0)
+
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         """Handle the flow initialized by the user."""
-
-        errors = {}
-        description_placeholders = {}
+        errors: dict[str, str] = {}
+        description_placeholders: dict[str, str] = {}
         if user_input is not None:
-            try:
-                if not is_host_valid(user_input.get(CONF_HOST, "")):
-                    raise InvalidHost
-                self.host = user_input.get(CONF_HOST, "")
-                api = ESPSomfyAPI(self.hass, 0, user_input)
-                await api.discover()
+            self.host = user_input.get(CONF_HOST, "")
+            api, errors, description_placeholders = await self._async_validate(user_input)
+            if api is not None:
                 await self.async_set_unique_id(f"espsomfy_{api.server_id}")
                 self._abort_if_unique_id_configured(updates={CONF_HOST: self.host})
-                await api.login(
-                    {
-                        "username": user_input.get(CONF_USERNAME, ""),
-                        "password": user_input.get(CONF_PASSWORD, ""),
-                        "pin": user_input.get(CONF_PIN, ""),
-                    }
-                )
+                if (origin := origin_entry(self.hass, self.unique_id)) is not None:
+                    self._origin, self._data, self._title = origin, user_input, api.deviceName
+                    return await self.async_step_adopt_menu()
                 return self.async_create_entry(
                     title=api.deviceName,
                     description=f"ESPSomfy-RTS {api.server_id}",
                     data=user_input,
                 )
-            except InvalidHost:
-                # wrong_host n'existe dans aucune traduction : s'affichait en brut.
-                errors[CONF_HOST] = "invalid_host"
-            except ConnectionError:
-                errors["base"] = "cannot_connect"
-            except DiscoveryError:
-                errors[CONF_HOST] = "discovery_error"
-            except LoginError as ex:
-                errors[ex.args[0]] = ex.args[1]
-                if len(ex.args) > 2:
-                    description_placeholders["retry_after"] = str(ex.args[2])
-            except AbortFlow:
-                # Abandon volontaire : le filet ci-dessous ne doit pas l'avaler.
-                raise
-            except Exception:  # noqa: BLE001
-                # Sinon aiohttp répond 500 : « Unknown error occurred », sans trace.
-                _LOGGER.exception("Unexpected error while configuring ESPSomfy-RTS")
-                errors["base"] = "unknown"
         return self._show_setup_form(
             user_input=user_input,
             errors=errors,
@@ -148,13 +150,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Handle zeroconf discovery."""
         self.zero_conf = discovery_info
 
-        # Check if already configured
         self.server_id = discovery_info.properties.get("serverId", "")
-        # This was part of PR#54 and was incorrect the server id is simply the chip id of the ESP32 but could
-        # be replicated by other items.  If this server id is already configured then we do not want
-        # to add the device again.  Since the unique id contains the server id this will always be the same
-        # as identified by the chip id on the ESP32.
-        # await self.async_set_unique_id(f"{self.server_id}")
         self.host = discovery_info.host
         await self.async_set_unique_id(f"espsomfy_{self.server_id}")
 
@@ -171,7 +167,118 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 },
             }
         )
+        if (origin := origin_entry(self.hass, self.unique_id)) is not None:
+            self._origin, self._title = origin, discovery_info.hostname
+            self._data = {
+                k: v
+                for k, v in origin.data.items()
+                if k in (CONF_USERNAME, CONF_PASSWORD, CONF_PIN) and v
+            }
+            self._data[CONF_HOST] = discovery_info.host
+            return await self.async_step_adopt_menu()
         return await self.async_step_zeroconf_confirm()
+
+    async def async_step_adopt_menu(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """The box is already set up by the original integration: take it over, or not."""
+        assert self._origin is not None
+        self._names = shown_names(self.hass, self._origin)
+        count = len(
+            er.async_entries_for_config_entry(er.async_get(self.hass), self._origin.entry_id)
+        )
+        return self.async_show_menu(
+            step_id="adopt_menu",
+            menu_options=["adopt_precondition", "add_apart"],
+            description_placeholders={
+                "name": self._origin.title,
+                "host": self._data[CONF_HOST],
+                "count": str(count),
+            },
+        )
+
+    async def async_step_add_apart(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Add the box with new entities, leaving the original entry alone."""
+        return self.async_create_entry(title=self._title, data=self._data)
+
+    async def async_step_adopt_precondition(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Wait for the user to disable the original entry themselves."""
+        assert self._origin is not None
+        errors: dict[str, str] = {}
+        placeholders = {"name": self._origin.title}
+        if user_input is not None:
+            origin = self.hass.config_entries.async_get_entry(self._origin.entry_id)
+            if origin is None:
+                return self.async_abort(reason="adopt_origin_gone")
+            if not origin_is_stopped(origin):
+                errors["base"] = "adopt_origin_active"
+            else:
+                api, errors, extra = await self._async_validate(self._data)
+                placeholders.update(extra)
+                if api is not None:
+                    self._stale = orphans(
+                        self.hass,
+                        origin,
+                        {s["shadeId"] for s in api.shades if "shadeId" in s},
+                        {g["groupId"] for g in api.groups if "groupId" in g},
+                    )
+                    return await self.async_step_adopt_summary()
+        return self.async_show_form(
+            step_id="adopt_precondition",
+            data_schema=vol.Schema({}),
+            errors=errors,
+            description_placeholders=placeholders,
+        )
+
+    async def async_step_adopt_summary(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Show what will change; nothing is written without the approval box ticked."""
+        assert self._origin is not None
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if not user_input.get("approve"):
+                errors["base"] = "adopt_not_approved"
+            elif not origin_is_stopped(self._origin):
+                errors["base"] = "adopt_origin_active"
+            else:
+                return self.async_create_entry(
+                    title=self._title,
+                    data={
+                        **self._data,
+                        CONF_ADOPT_FROM: self._origin.entry_id,
+                        CONF_ADOPT_DROP_ORPHANS: bool(user_input.get(CONF_ADOPT_DROP_ORPHANS)),
+                        CONF_ADOPT_NAMES: self._names,
+                    },
+                )
+        entities = er.async_entries_for_config_entry(
+            er.async_get(self.hass), self._origin.entry_id
+        )
+        stale = {e.entity_id for e in self._stale}
+        kept = [e for e in entities if e.entity_id not in stale]
+        domains: dict[str, int] = {}
+        for ent in kept:
+            domains[ent.domain] = domains.get(ent.domain, 0) + 1
+        schema: dict[Any, Any] = {}
+        if stale:
+            schema[vol.Optional(CONF_ADOPT_DROP_ORPHANS, default=False)] = BooleanSelector()
+        schema[vol.Required("approve", default=False)] = BooleanSelector()
+        return self.async_show_form(
+            step_id="adopt_summary",
+            data_schema=vol.Schema(schema),
+            errors=errors,
+            description_placeholders={
+                "name": self._origin.title,
+                "count": str(len(kept)),
+                "domains": ", ".join(f"{n} {d}" for d, n in sorted(domains.items())) or "-",
+                "orphans": "\n".join(f"- `{e}`" for e in sorted(stale)) or "-",
+                "calls": "\n".join(f"- `{c}`" for c in references(self.hass)) or "-",
+            },
+        )
 
     async def async_step_reauth(self, entry_data: dict[str, Any]) -> FlowResult:
         """Handle a re-authentication request raised by async_setup_entry.
@@ -190,52 +297,49 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         """Ask for the credentials, verify them, then reload the entry."""
-        errors: dict[str, Any] = {}
+        return await self._async_credentials_step(
+            "reauth_confirm", self._reauth_entry, user_input, "reauth_successful"
+        )
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Change the address or the credentials of an existing entry."""
+        entry = self._get_reconfigure_entry()
+        if user_input is None:
+            self.host = entry.data.get(CONF_HOST, "")
+        else:
+            self.host = user_input.get(CONF_HOST, self.host)
+        return await self._async_credentials_step(
+            "reconfigure", entry, user_input, "reconfigure_successful"
+        )
+
+    async def _async_credentials_step(
+        self,
+        step_id: str,
+        entry: config_entries.ConfigEntry,
+        user_input: dict[str, Any] | None,
+        reason: str,
+    ) -> FlowResult:
+        errors: dict[str, str] = {}
         description_placeholders: dict[str, str] = {}
-        # /loginContext répond sans clé : il dit quel champ le firmware vérifie.
-        security_type = None
-        probe = ESPSomfyAPI(self.hass, 0, {CONF_HOST: self.host})
-        ctx = await probe.fetch_login_context()
-        if ctx is not None:
-            security_type = ctx.get("type", 0)
+        security_type = await self._async_security_type(self.host)
         if user_input is not None:
             if security_type is None:
-                # Type inconnu : les trois champs étaient affichés, on fusionne.
-                data = {**self._reauth_entry.data, **user_input}
+                data = {**entry.data, **user_input}
             else:
-                # Remplace au lieu de fusionner : purge les identifiants périmés.
                 data = dict(user_input)
-            try:
-                api = ESPSomfyAPI(self.hass, 0, data)
-                await api.discover()
-                await api.login(
-                    {
-                        "username": data.get(CONF_USERNAME, ""),
-                        "password": data.get(CONF_PASSWORD, ""),
-                        "pin": data.get(CONF_PIN, ""),
-                    }
-                )
-            except LoginError as err:
-                errors[err.args[0]] = err.args[1]
-                if len(err.args) > 2:
-                    description_placeholders["retry_after"] = str(err.args[2])
-            except DiscoveryError:
-                errors["base"] = "cannot_connect"
-            except Exception:  # noqa: BLE001
-                # Sinon aiohttp répond 500 : « Unknown error occurred », sans trace.
-                _LOGGER.exception("Unexpected error during re-authentication")
-                errors["base"] = "unknown"
-            else:
-                # Méthode de ConfigFlow, pas de hass.config_entries. `reason` pointe nos
-                # traductions ; celle du cœur manque en français.
-                return self.async_update_reload_and_abort(
-                    self._reauth_entry, data=data, reason="reauth_successful"
-                )
+            data.setdefault(CONF_HOST, self.host)
+            api, errors, description_placeholders = await self._async_validate(data)
+            if api is not None:
+                if f"espsomfy_{api.server_id}" != entry.unique_id:
+                    return self.async_abort(reason="wrong_device")
+                return self.async_update_reload_and_abort(entry, data=data, reason=reason)
         return self.async_show_form(
-            step_id="reauth_confirm",
+            step_id=step_id,
             data_schema=_get_data_schema(
                 self.hass,
-                self._reauth_entry.data,
+                {**entry.data, **(user_input or {})},
                 host=self.host,
                 security_type=security_type,
             ),
@@ -274,88 +378,31 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class ESPSomfyOptionsFlowHandler(config_entries.OptionsFlow):
-    """Options flow for espsomfy_rts_enhanced component."""
+    """Settings of an ESPSomfy-RTS entry; the device itself is edited in the sidebar panel."""
 
     def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
         """Initialize the OptionsFlow."""
         self._config_entry = config_entry
-        self._errors: dict[str, Any] = {}
-        self._host = (
-            config_entry.data.get(CONF_HOST, "")
-            if config_entry and config_entry.data
-            else ""
-        )
-        # Fetched lazily from /loginContext (unauthenticated, no attempt-quota cost) so the
-        # form only shows the credential field the firmware is actually checking right now -
-        # otherwise it always showed all three (username/password/pin), leaving stale values
-        # from a previous security mode lying around and resubmitted on every save.
-        self._security_type: int | None = None
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Configure options for espsomfy_rts_enhanced."""
-        errors = {}
-        description_placeholders = {}
-        if self._security_type is None:
-            probe = ESPSomfyAPI(self.hass, 0, {CONF_HOST: self._host})
-            ctx = await probe.fetch_login_context()
-            if ctx is not None:
-                self._security_type = ctx.get("type", 0)
+        """Offer the development builds, or stop offering them."""
         if user_input is not None:
-            try:
-                if not is_host_valid(user_input[CONF_HOST]):
-                    raise InvalidHost
-                api = ESPSomfyAPI(self.hass, 0, user_input)
-                await api.discover()
-                await api.login(
-                    {
-                        "username": user_input.get(CONF_USERNAME, ""),
-                        "password": user_input.get(CONF_PASSWORD, ""),
-                        "pin": user_input.get(CONF_PIN, ""),
-                    }
-                )
-                # Update config entry with data from user input
-                self.hass.config_entries.async_update_entry(
-                    self._config_entry, title=api.deviceName, data=user_input
-                )
-                # Sinon l'instance en mémoire garde les anciens identifiants.
-                self.hass.config_entries.async_schedule_reload(
-                    self._config_entry.entry_id
-                )
-                return self.async_create_entry(
-                    title=api.deviceName,
-                    data=user_input,
-                )
-            except InvalidHost:
-                # wrong_host n'existe dans aucune traduction : s'affichait en brut.
-                errors[CONF_HOST] = "invalid_host"
-            except ConnectionError:
-                errors["base"] = "cannot_connect"
-            except DiscoveryError:
-                errors[CONF_HOST] = "discovery_error"
-            except LoginError as ex:
-                errors[ex.args[0]] = ex.args[1]
-                if len(ex.args) > 2:
-                    description_placeholders["retry_after"] = str(ex.args[2])
-            except AbortFlow:
-                # Abandon volontaire : le filet ci-dessous ne doit pas l'avaler.
-                raise
-            except Exception:  # noqa: BLE001
-                # Sinon aiohttp répond 500 : « Unknown error occurred », sans trace.
-                _LOGGER.exception("Unexpected error while configuring ESPSomfy-RTS")
-                errors["base"] = "unknown"
-
+            self.hass.config_entries.async_schedule_reload(self._config_entry.entry_id)
+            return self.async_create_entry(
+                data={**self._config_entry.options, CONF_DEV_CHANNEL: user_input[CONF_DEV_CHANNEL]}
+            )
         return self.async_show_form(
             step_id="init",
-            data_schema=_get_data_schema(
-                self.hass,
-                data=self._config_entry.data,
-                host=self._host,
-                security_type=self._security_type,
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_DEV_CHANNEL,
+                        default=bool(self._config_entry.options.get(CONF_DEV_CHANNEL, False)),
+                    ): BooleanSelector()
+                }
             ),
-            errors=errors,
-            description_placeholders=description_placeholders,
         )
 
 
@@ -408,7 +455,6 @@ def _get_data_schema(
     security_type: int | None = None,
 ) -> vol.Schema:
     """Get a schema with default values."""
-    # If tracking home or no config entry is passed in, default value come from Home location
     if data is None or data.get(CONF_HOST, host) == "":
         return vol.Schema(
             {

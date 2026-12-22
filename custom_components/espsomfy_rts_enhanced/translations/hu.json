@@ -1,0 +1,685 @@
+{
+  "config": {
+    "abort": {
+      "no_devices_found": "Nem található eszköz a hálózaton",
+      "single_instance_allowed": "Már konfigurálva van. Csak egyetlen konfiguráció lehetséges.",
+      "reauth_successful": "Az újrahitelesítés sikeres volt",
+      "reconfigure_successful": "Az újrakonfigurálás sikeres volt",
+      "wrong_device": "Ez a cím egy másik ESPSomfy-RTS vezérlőhöz tartozik",
+      "already_configured": "Ez az eszköz már be van állítva",
+      "already_in_progress": "Az eszköz beállítása már folyamatban van",
+      "adopt_origin_gone": "Az eredeti integráció bejegyzését időközben törölték: adja hozzá a panelt a szokásos módon."
+    },
+    "error": {
+      "cannot_connect": "Nem sikerült csatlakozni",
+      "discovery_error": "A vezérlő nem található",
+      "invalid_host": "Érvénytelen gépnév vagy IP-cím",
+      "unknown": "Váratlan hiba",
+      "invalid_password": "Érvénytelen felhasználónév vagy jelszó",
+      "invalid_pin": "Érvénytelen PIN-kód",
+      "login_error": "Érvénytelen bejelentkezési adatok",
+      "too_many_attempts": "Túl sok próbálkozás. Próbáld újra {retry_after} másodperc múlva.",
+      "invalid_login": "Az eszköz elutasította a bejelentkezést",
+      "adopt_origin_active": "Az ESPSomfy RTS integráció még aktív ehhez a panelhez.",
+      "adopt_not_approved": "A folytatáshoz jelölje be a „Jóváhagyom az átvételt” lehetőséget, vagy a megszakításhoz zárja be ezt az ablakot."
+    },
+    "step": {
+      "confirm": {
+        "data": {
+          "host": "Az ESPSomfy-RTS vezérlő címe",
+          "username": "Felhasználónév",
+          "password": "Jelszó",
+          "pin": "PIN-kód"
+        },
+        "title": "ESPSomfy-RTS beállítása",
+        "description": "Add meg a vezérlőn beállított biztonsági adatokat"
+      },
+      "user": {
+        "data": {
+          "host": "Az ESPSomfy-RTS vezérlő címe",
+          "username": "Felhasználónév",
+          "password": "Jelszó",
+          "pin": "PIN-kód"
+        },
+        "description": "Add meg a vezérlőn beállított biztonsági adatokat",
+        "title": "ESPSomfy-RTS beállítása"
+      },
+      "zeroconf_confirm": {
+        "data": {
+          "host": "Az ESPSomfy-RTS vezérlő címe",
+          "username": "Felhasználónév",
+          "password": "Jelszó",
+          "pin": "PIN-kód"
+        },
+        "description": "Hozzáadod a Home Assistanthoz ezt: {model} (szerverazonosító: {server_id})?",
+        "title": "ESPSomfy-RTS észlelve"
+      },
+      "reauth_confirm": {
+        "data": {
+          "host": "Az ESPSomfy-RTS vezérlő címe",
+          "username": "Felhasználónév",
+          "password": "Jelszó",
+          "pin": "PIN-kód"
+        },
+        "description": "Ez a vezérlő hitelesítést kér. Add meg az ESPSomfy-RTS-ben beállított PIN-kódot vagy jelszót, hogy a Home Assistant csatlakozhasson hozzá.",
+        "title": "ESPSomfy-RTS hitelesítés"
+      },
+      "reconfigure": {
+        "data": {
+          "host": "Az ESPSomfy-RTS vezérlő címe",
+          "username": "Felhasználónév",
+          "password": "Jelszó",
+          "pin": "PIN-kód"
+        },
+        "description": "Módosítsd a vezérlő címét vagy az ESPSomfy-RTS-ben beállított hitelesítő adatokat.",
+        "title": "ESPSomfy-RTS újrakonfigurálása"
+      },
+      "adopt_menu": {
+        "title": "Ez a panel már be van állítva",
+        "description": "A(z) {name} ({host}) eszközt már az eredeti ESPSomfy RTS integráció kezeli, {count} entitással.\n\nItt átveheti az entitásait a nevük, az előzményeik és az irányítópultjai megtartásával, vagy külön is hozzáadhatja a panelt, új entitásokkal.",
+        "menu_options": {
+          "adopt_precondition": "Entitásainak átvétele (bármilyen változtatás előtt látja a részleteket és jóváhagyja őket)",
+          "add_apart": "Hozzáadás külön (új entitások; az eredeti integráció érintetlen marad)"
+        }
+      },
+      "adopt_precondition": {
+        "title": "Először tiltsa le az eredeti integrációt",
+        "description": "A Home Assistant nem helyez át használatban lévő entitást. Tiltsa le saját maga a(z) {name} bejegyzést az eredeti integrációban:\n\n1. Beállítások › Eszközök és szolgáltatások › ESPSomfy RTS\n2. {name} ⋮ menü › Letiltás\n\nEzután térjen vissza ide, és küldje el. A letiltás semmit sem töröl: az entitások és előzményeik a jóváhagyásáig megmaradnak."
+      },
+      "adopt_summary": {
+        "title": "{name} átvétele",
+        "description": "Ez fog történni. Még semmi sem változott.\n\n**Átvett entitások: {count}** ({domains}), a megjelenített nevükkel, előzményeikkel és területükkel.\n\n**Utána javítandó automatizálások és szkriptek:**\n{calls}\n\nA műveletek tartománya megváltozik: `espsomfy_rts.` helyett `espsomfy_rts_enhanced.` (azonos műveletnév). Ezek az automatizálások nem módosulnak; a lista a Javítások között marad.\n\n**Itt nincs megfelelője:**\n{orphans}",
+        "data": {
+          "adopt_drop_orphans": "A megfelelő nélküli entitások eltávolítása is",
+          "approve": "Jóváhagyom az átvételt"
+        },
+        "data_description": {
+          "adopt_drop_orphans": "Különben az eredeti integrációban maradnak, nem elérhető állapotban.",
+          "approve": "Az entitások az ESPSomfy-RTS Enhanced alá kerülnek. Az eredeti integráció entitások nélkül telepítve marad: Ön távolítja el."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "ESPSomfy-RTS",
+        "description": "Az eszközöket, csoportokat, jeleneteket, ütemezéseket és mentéseket az ESPSomfy RTS panelen szerkesztheted. Az integráció oldalának tetején, a „Hub hozzáadása” melletti gombbal nyílik meg, vagy az oldalsávból, ha felvetted oda a bejegyzését.",
+        "data": {
+          "dev_channel": "Fejlesztői csatorna"
+        },
+        "data_description": {
+          "dev_channel": "A firmware-frissítések a legutóbbi fejlesztői verziót is felkínálhatják, amely minden változtatáskor megjelenik. Tesztelésre szolgál: az ilyen verzió instabil lehet."
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "reboot": {
+        "name": "Újraindítás"
+      },
+      "backup": {
+        "name": "Mentés"
+      },
+      "download_backup": {
+        "name": "Mentés letöltése"
+      }
+    },
+    "update": {
+      "firmware": {
+        "name": "ESP32 firmware"
+      }
+    },
+    "binary_sensor": {
+      "sun_sensor": {
+        "name": "Napsütés"
+      },
+      "wind_sensor": {
+        "name": "Szél"
+      }
+    },
+    "sensor": {
+      "remote_rssi": {
+        "name": "{index}. adó"
+      },
+      "schedule_next_time": {
+        "name": "{name} ({time}) következő futás"
+      },
+      "host_name": {
+        "name": "Gépnév"
+      },
+      "chip_model": {
+        "name": "Chip típusa"
+      },
+      "hardware_profile": {
+        "name": "Hardverprofil"
+      },
+      "reset_reason": {
+        "name": "Utolsó újraindítás",
+        "state": {
+          "poweron": "Áramkimaradás",
+          "ext": "Reset gomb",
+          "sw": "Kért újraindítás (felület vagy frissítés)",
+          "panic": "Belső hiba",
+          "int_wdt": "Biztonsági újraindítás (megszakítások)",
+          "task_wdt": "Biztonsági újraindítás (elakadt feladat)",
+          "wdt": "Biztonsági újraindítás",
+          "deepsleep": "Ébredés alvásból",
+          "brownout": "Elégtelen tápfeszültség",
+          "sdio": "SDIO-alaphelyzet",
+          "prevent_time": "Megelőző újraindítás (rögzített időpont)",
+          "prevent_heap": "Megelőző újraindítás (kevés memória)",
+          "unknown": "Ismeretlen ok"
+        }
+      },
+      "boot_time": {
+        "name": "Indítás ideje"
+      },
+      "net_connected_since": {
+        "name": "Hálózati kapcsolat kezdete"
+      },
+      "conn_type": {
+        "name": "Kapcsolat"
+      },
+      "wifi_sensor": {
+        "name": "Wi-Fi jelerősség"
+      },
+      "wifi_ssid": {
+        "name": "Wi-Fi SSID"
+      },
+      "wifi_channel": {
+        "name": "Wi-Fi csatorna"
+      },
+      "eth_speed": {
+        "name": "Kapcsolati sebesség"
+      },
+      "eth_full_duplex": {
+        "name": "Full duplex"
+      },
+      "free_memory": {
+        "name": "Szabad memória"
+      },
+      "max_memory": {
+        "name": "Legnagyobb szabad blokk"
+      },
+      "min_memory": {
+        "name": "Minimális memória"
+      },
+      "ip_addresss": {
+        "name": "IP-cím"
+      },
+      "schedule_last_run": {
+        "name": "{name} ({time}) utolsó futás"
+      },
+      "last_backup": {
+        "name": "Utolsó mentés"
+      }
+    },
+    "switch": {
+      "sun_mode_switch": {
+        "name": "Napérzékelő"
+      },
+      "dry_contact_switch": {
+        "name": "Potenciálmentes érintkező"
+      },
+      "schedule_enabled": {
+        "name": "{name} ({time})"
+      }
+    },
+    "event": {
+      "listener": {
+        "state_attributes": {
+          "event_type": {
+            "name": "Gombnyomás típusa",
+            "state": {
+              "up": "Fel",
+              "down": "Le",
+              "my": "My",
+              "my_up": "My + Fel",
+              "my_down": "My + Le",
+              "up_down": "Fel + Le",
+              "my_up_down": "My + Fel + Le",
+              "prog": "Prog",
+              "sun_flag": "Nap be",
+              "flag": "Nap ki",
+              "step_up": "Léptetés felfelé",
+              "step_down": "Léptetés lefelé",
+              "toggle": "Váltás",
+              "favorite": "Kedvenc",
+              "stop": "Stop"
+            }
+          }
+        }
+      }
+    },
+    "cover": {
+      "home": {
+        "name": "Az egész otthon"
+      }
+    }
+  },
+  "services": {
+    "open_shade": {
+      "name": "Eszköz nyitása",
+      "description": "Teljesen kinyitja az eszközt"
+    },
+    "close_shade": {
+      "name": "Eszköz zárása",
+      "description": "Teljesen bezárja az eszközt"
+    },
+    "stop_shade": {
+      "name": "Eszköz leállítása",
+      "description": "Megállítja az eszközt a jelenlegi pozíciójában"
+    },
+    "set_shade_position": {
+      "name": "Pozíció beállítása",
+      "description": "Beállítja az eszköz nyitási pozícióját százalékban",
+      "fields": {
+        "position": {
+          "name": "Pozíció",
+          "description": "Az eszköz célpozíciója"
+        }
+      }
+    },
+    "tilt_open": {
+      "name": "Lamellák nyitása",
+      "description": "Nyitott helyzetbe dönti a lamellákat"
+    },
+    "tilt_close": {
+      "name": "Lamellák zárása",
+      "description": "Zárt helyzetbe dönti a lamellákat"
+    },
+    "set_tilt_position": {
+      "name": "Dőlés beállítása",
+      "description": "Beállítja a lamellák dőlését százalékban",
+      "fields": {
+        "tilt_position": {
+          "name": "Dőlés",
+          "description": "A lamellák céldőlése"
+        }
+      }
+    },
+    "set_current_position": {
+      "name": "Jelenlegi pozíció kényszerítése",
+      "description": "Beállítja a jelenlegi pozíciót a HA-ban a motor működtetése nélkül",
+      "fields": {
+        "position": {
+          "name": "Pozíció",
+          "description": "A mentendő pozícióérték"
+        }
+      }
+    },
+    "set_current_tilt_position": {
+      "name": "Jelenlegi dőlés kényszerítése",
+      "description": "Beállítja a jelenlegi dőlést a HA-ban a motor működtetése nélkül",
+      "fields": {
+        "tilt_position": {
+          "name": "Dőlés",
+          "description": "A mentendő dőlésérték"
+        }
+      }
+    },
+    "set_sunny": {
+      "name": "Napsütés állapotának beállítása",
+      "description": "Parancsot küld a motornak arról, hogy süt-e a nap",
+      "fields": {
+        "sunny": {
+          "name": "Napos",
+          "description": "Jelöld be, ha süt a nap"
+        }
+      }
+    },
+    "set_windy": {
+      "name": "Szél állapotának beállítása",
+      "description": "Parancsot küld a motornak arról, hogy fúj-e a szél",
+      "fields": {
+        "windy": {
+          "name": "Szeles",
+          "description": "Jelöld be, ha fúj a szél"
+        }
+      }
+    },
+    "send_command": {
+      "name": "RTS-parancs küldése",
+      "description": "Tetszőleges nyers parancsot küld az RTS protokollal",
+      "fields": {
+        "command": {
+          "name": "Parancs",
+          "description": "A küldendő RTS-parancs"
+        },
+        "repeat": {
+          "name": "Ismétlés",
+          "description": "Hányszor ismétlődjön a parancs"
+        }
+      }
+    },
+    "send_step_command": {
+      "name": "Léptető parancs küldése",
+      "description": "Lépésenkénti mozgatási parancsot küld",
+      "fields": {
+        "direction": {
+          "name": "Irány",
+          "description": "A lépés iránya (Fel / Le)"
+        },
+        "step_size": {
+          "name": "Lépésméret",
+          "description": "A lépés mérete (legfeljebb 127)"
+        },
+        "repeat": {
+          "name": "Ismétlés",
+          "description": "Hányszor ismétlődjön a parancs"
+        }
+      }
+    },
+    "reboot": {
+      "name": "Újraindítás",
+      "description": "Újraindítja az ESPSomfy-RTS vezérlőt"
+    },
+    "backup": {
+      "name": "Mentés",
+      "description": "Menti az ESPSomfy-RTS vezérlő beállításait"
+    },
+    "set_my_position": {
+      "name": "My pozíció beállítása",
+      "description": "Erre a pozícióra viszi az eszközt, majd kedvencként menti, mint a My gomb hosszú lenyomása. A jelenlegi értéket újra megadva törlődik.",
+      "fields": {
+        "position": {
+          "name": "Kedvenc pozíció",
+          "description": "Az eszköz kedvenc pozíciója"
+        },
+        "tilt_position": {
+          "name": "Kedvenc dőlés",
+          "description": "A lamellák kedvenc dőlése"
+        },
+        "learn": {
+          "name": "A motor már megtanulta",
+          "description": "A motor már ismeri ezt a pozíciót, és az eszköz ebben áll: rögzítés küldés nélkül"
+        }
+      }
+    },
+    "delete_backups": {
+      "name": "Mentések törlése",
+      "description": "Törli a vezérlő Home Assistantban tárolt mentésfájljait. Magát a vezérlőt ez nem érinti.",
+      "fields": {
+        "keep": {
+          "name": "Megtartás",
+          "description": "A megtartandó legutóbbi mentések száma. A 0 mindet törli."
+        }
+      }
+    },
+    "create_schedule": {
+      "name": "Ütemezés létrehozása",
+      "description": "Ütemezést hoz létre a vezérlőn ehhez az eszközhöz vagy csoporthoz. Magán a vezérlőn fut, a Home Assistantnak nem kell futnia hozzá.",
+      "fields": {
+        "days": {
+          "name": "Napok",
+          "description": "Az ütemezés futási napjai."
+        },
+        "time_ref": {
+          "name": "Időreferencia",
+          "description": "Fix időpont, napkelte vagy napnyugta."
+        },
+        "time": {
+          "name": "Időpont",
+          "description": "Fix időponthoz kötelező."
+        },
+        "offset": {
+          "name": "Eltolás",
+          "description": "Percek napkelte vagy napnyugta előtt (negatív) vagy után."
+        },
+        "action": {
+          "name": "Művelet",
+          "description": "Amit az ütemezés végez."
+        },
+        "position": {
+          "name": "Pozíció",
+          "description": "Elérendő pozíció, 100 = nyitva."
+        },
+        "tilt_position": {
+          "name": "Dőlés",
+          "description": "Elérendő dőlés, 100 = nyitva."
+        },
+        "name": {
+          "name": "Név",
+          "description": "Alapértelmezés szerint az eszköz neve."
+        },
+        "enabled": {
+          "name": "Bekapcsolva",
+          "description": "Létrehozás bekapcsolt állapotban."
+        }
+      }
+    },
+    "create_scene_schedule": {
+      "name": "Jelenet ütemezésének létrehozása",
+      "description": "Ütemezést hoz létre a vezérlőn, amely ezt a jelenetet futtatja. Magán a vezérlőn fut, a Home Assistantnak nem kell futnia hozzá.",
+      "fields": {
+        "days": {
+          "name": "Napok",
+          "description": "Az ütemezés futási napjai."
+        },
+        "time_ref": {
+          "name": "Időreferencia",
+          "description": "Fix időpont, napkelte vagy napnyugta."
+        },
+        "time": {
+          "name": "Időpont",
+          "description": "Fix időponthoz kötelező."
+        },
+        "offset": {
+          "name": "Eltolás",
+          "description": "Percek napkelte vagy napnyugta előtt (negatív) vagy után."
+        },
+        "name": {
+          "name": "Név",
+          "description": "Alapértelmezés szerint a jelenet neve."
+        },
+        "enabled": {
+          "name": "Bekapcsolva",
+          "description": "Létrehozás bekapcsolt állapotban."
+        }
+      }
+    },
+    "delete_schedule": {
+      "name": "Ütemezés törlése",
+      "description": "Törli az ütemezést a vezérlőről. Célként az ütemezés kapcsolóját válaszd."
+    }
+  },
+  "exceptions": {
+    "schedule_time_sunrise": {
+      "message": "Napkelte"
+    },
+    "schedule_time_sunset": {
+      "message": "Napnyugta"
+    },
+    "release_notes_firmware_banner": {
+      "message": "> **Megjegyzés:** Ez az ESP32 vezérlőpanel firmware-jét frissíti — ez külön projekt, nem a HACS-ből telepített *ESPSomfy-RTS-enhanced* Home Assistant-integráció. A verziószámaik egymástól függetlenek."
+    },
+    "release_notes_no_description": {
+      "message": "Nincs elérhető leírás."
+    },
+    "release_notes_fetch_error_status": {
+      "message": "A kiadási megjegyzések nem tölthetők be (GitHub-kód: {status})"
+    },
+    "release_notes_fetch_error_exception": {
+      "message": "Hiba a kiadási megjegyzések lekérésekor."
+    },
+    "ota_no_image": {
+      "message": "Nincs {version} képfájl ehhez a vezérlőhöz: {board} (partícióelrendezés: {layout})"
+    },
+    "ota_download_http": {
+      "message": "A firmware letöltése sikertelen: HTTP {status}"
+    },
+    "ota_download_truncated": {
+      "message": "A firmware letöltése csonka: {received}/{expected} bájt"
+    },
+    "ota_download_checksum": {
+      "message": "A letöltött firmware nem egyezik a közzétett ellenőrzőösszeggel"
+    },
+    "ota_device_unreachable": {
+      "message": "A vezérlő nem érhető el: {host}"
+    },
+    "ota_upload_interrupted": {
+      "message": "A firmware feltöltése megszakadt ({host}): {error}"
+    },
+    "ota_device_refused": {
+      "message": "A vezérlő elutasította a firmware-t (HTTP {status}): {desc}"
+    },
+    "ota_install_mode_missing": {
+      "message": "A mentő firmware hiányzik a vezérlőről ({host}): telepítsd újra a Firmware-terület csempéjének Újratelepítés gombjával"
+    },
+    "ota_install_mode_timeout": {
+      "message": "A vezérlő ({host}) nem válaszolt a mentő firmware-en; 10 perc után magától visszatér a fő firmware-re"
+    },
+    "ota_no_answer": {
+      "message": "A vezérlő a frissítés után 3 percen belül nem válaszolt; ellenőrizd itt: {host}"
+    },
+    "ota_rolled_back": {
+      "message": "A vezérlő ezzel indult újra: {running}, nem ezzel: {version} (visszaállt?)"
+    },
+    "ota_backup_failed": {
+      "message": "A beállítások mentése sikertelen, a frissítés megszakítva"
+    },
+    "ota_no_version": {
+      "message": "Nincs telepítendő firmware-verzió"
+    },
+    "ota_failed": {
+      "message": "A firmware frissítése sikertelen: {error}"
+    },
+    "device_unreachable": {
+      "message": "A vezérlő nem érhető el: {host}"
+    },
+    "command_failed": {
+      "message": "A vezérlő elutasította ezt: {command} (HTTP {status}): {error}"
+    },
+    "command_unauthorized": {
+      "message": "A vezérlő elutasította ezt: {command}. Add meg újra a PIN-kódot vagy a jelszót az integrációban"
+    },
+    "backup_failed": {
+      "message": "Nem sikerült menteni a beállításokat: {host}"
+    },
+    "not_supported_for_group": {
+      "message": "Ez a művelet csoportra nem alkalmazható"
+    },
+    "backup_delete_failed": {
+      "message": "Nem sikerült törölni a mentéseket: {error}"
+    },
+    "backup_download_title": {
+      "message": "Mentés: {device}"
+    },
+    "backup_download_message": {
+      "message": "Letöltés: {link}. A hivatkozás {minutes} percig érvényes; a fájlt a vezérlő saját felületén lehet visszaállítani."
+    },
+    "schedule_needs_time": {
+      "message": "A fix időpontú ütemezéshez időpont kell."
+    },
+    "schedule_needs_position": {
+      "message": "A pozícióra mozgatáshoz pozíció kell."
+    },
+    "schedule_needs_tilt": {
+      "message": "A „Csak dőlés” művelethez dőlés kell."
+    },
+    "schedule_mixed_group": {
+      "message": "Ez a csoport fordított és normál tagokat is tartalmaz: a vezérlő ugyanazt az értéket küldené nekik. Hozz létre eszközönként egy ütemezést."
+    },
+    "schedules_unsupported": {
+      "message": "Ez a firmware nem tudja a Home Assistantból kezelni az ütemezéseket."
+    },
+    "my_learn_unsupported": {
+      "message": "Ez a firmware megmozdítja az eszközt a My pozíció mentéséhez: futtassa újra a műveletet „A motor már megtanulta” nélkül."
+    },
+    "not_a_schedule": {
+      "message": "{entity_id} nem ütemezés."
+    },
+    "schedule_needs_target": {
+      "message": "Válassz egy eszközt vagy egy csoportot."
+    },
+    "schedule_needs_days": {
+      "message": "Válassz legalább egy napot."
+    },
+    "name_too_long": {
+      "message": "A vezérlő legfeljebb {max} karaktert tárol; az ékezetes betű kettőnek számít."
+    },
+    "registry_sync_title": {
+      "message": "ESPSomfy-RTS"
+    },
+    "registry_not_sent": {
+      "message": "A vezérlő nem vette át ezt a módosítást: „{name}”. Nem volt elérhető, vagy elutasította. A módosítás csak a Home Assistantban marad meg."
+    },
+    "adopt_origin_active": {
+      "message": "Az eredeti integráció {name} bejegyzése újra aktív: tiltsa le az átvétel befejezéséhez."
+    },
+    "ota_v3_usb": {
+      "message": "A(z) {version} verzió v2-ről nem telepíthető online frissítéssel: telepítse USB-kábelen a webes telepítővel ({installer})."
+    }
+  },
+  "selector": {
+    "schedule_days": {
+      "options": {
+        "mon": "Hétfő",
+        "tue": "Kedd",
+        "wed": "Szerda",
+        "thu": "Csütörtök",
+        "fri": "Péntek",
+        "sat": "Szombat",
+        "sun": "Vasárnap"
+      }
+    },
+    "schedule_time_ref": {
+      "options": {
+        "clock": "Fix időpont",
+        "sunrise": "Napkelte",
+        "sunset": "Napnyugta"
+      }
+    },
+    "schedule_action": {
+      "options": {
+        "position": "Pozícióra mozgatás",
+        "my": "Kedvenc pozícióra mozgatás (My)",
+        "tilt_only": "Csak dőlés"
+      }
+    }
+  },
+  "issues": {
+    "finish_adoption": {
+      "title": "{name} átvételének befejezése",
+      "description": "A(z) {name} entitásai átvételre kerültek. Hátravan:\n\n1. Ezeknek az automatizálásoknak és szkripteknek a javítása: cserélje az `espsomfy_rts.` előtagot `espsomfy_rts_enhanced.` előtagra (azonos műveletnév), és válassza ki újra az eszközműveleteket.\n{calls}\n2. Az eredeti, immár üres bejegyzés törlése: Beállítások › Eszközök és szolgáltatások › ESPSomfy RTS › ⋮ › Törlés.\n3. Az eredeti integráció eltávolítása a HACS-ban, különben újra felajánlja a panelt.\n\nEz az üzenet magától eltűnik, ha minden kész."
+    },
+    "origin_firmware": {
+      "title": "{name} az eredeti {version} firmware-t futtatja",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name} az eredeti {version} firmware-t futtatja",
+            "description": "Ez az eszköz nem kaphatja meg az aktuális verziókat online frissítéssel: csak az eredeti tárolót ellenőrzi. Az áttérés teljes USB-s telepítéssel történik, amely **törli a memóriáját** (lásd a [telepítési útmutatót]({guide})).\n\nElőtte készítsen biztonsági mentést: ez tartalmazza az eszközeit, azok távirányítóit és a **gördülő kódokat**, amelyek nélkül a motorok nem reagálnának.\n\nAz integráció a(z) {version} verzióval tovább működik; nem sürgős. A beküldés biztonsági mentést ment a Home Assistantba."
+          }
+        },
+        "error": {
+          "backup_failed": "A biztonsági mentés sikertelen: az eszköz nem válaszolt vagy elutasította."
+        },
+        "abort": {
+          "backup_done": "Biztonsági mentés mentve a Home Assistantba.\n\nTöltse le: {link} (a link {minutes} percig érvényes).\n\nEzután kövesse a [telepítési útmutatót]({guide}): mentés (kész), égetés, visszaállítás. A visszaállítás után ellenőrizze a rádió lábait: a v2.5.0 előtti mentés nem állítja vissza őket helyesen.",
+          "device_unavailable": "Az eszköz jelenleg nincs betöltve a Home Assistantban. Próbálja újra, ha elérhető."
+        }
+      }
+    },
+    "v3_usb_required": {
+      "title": "{name}: a v3 USB-n keresztül telepíthető",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name}: a v3 USB-n keresztül telepíthető",
+            "description": "A(z) {latest} verzió elérhető, de a(z) {version} verzióról nem telepíthető online frissítéssel: eltér a partíciós táblája. Az átállás USB-kábelen történik a [webes telepítővel]({installer}) (lásd a [migrációs útmutatót]({guide})).\n\nElőtte készítsen biztonsági mentést: ez tartalmazza az eszközeit, azok távirányítóit és a **gördülő kódokat**, amelyek nélkül a motorok nem reagálnának.\n\nAz integráció a(z) {version} verzióval tovább működik; nem sürgős. A beküldés biztonsági mentést ment a Home Assistantba."
+          }
+        },
+        "error": {
+          "backup_failed": "A biztonsági mentés sikertelen: az eszköz nem válaszolt vagy elutasította."
+        },
+        "abort": {
+          "backup_done": "Biztonsági mentés mentve a Home Assistantba.\n\nTöltse le: {link} (a link {minutes} percig érvényes).\n\nEzután nyissa meg a [webes telepítőt]({installer}): töltse fel a v3-at USB-kábelen, majd állítsa vissza ezt a biztonsági mentést (lásd a [migrációs útmutatót]({guide})).",
+          "device_unavailable": "Az eszköz jelenleg nincs betöltve a Home Assistantban. Próbálja újra, ha elérhető."
+        }
+      }
+    }
+  }
+}

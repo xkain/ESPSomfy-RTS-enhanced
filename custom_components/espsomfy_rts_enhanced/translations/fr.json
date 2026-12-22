@@ -3,7 +3,12 @@
     "abort": {
       "no_devices_found": "Aucun appareil trouvé sur le réseau",
       "single_instance_allowed": "Déjà configuré. Seule une configuration unique est possible.",
-      "reauth_successful": "Ré-authentification réussie"
+      "reauth_successful": "Ré-authentification réussie",
+      "reconfigure_successful": "Reconfiguration réussie",
+      "wrong_device": "Cette adresse répond pour un autre appareil ESPSomfy-RTS",
+      "already_configured": "Cet appareil est déjà configuré",
+      "already_in_progress": "La configuration de cet appareil est déjà en cours",
+      "adopt_origin_gone": "L'entrée de l'intégration d'origine a été supprimée entre-temps : ajoutez la carte normalement."
     },
     "error": {
       "cannot_connect": "Échec de la connexion",
@@ -13,7 +18,10 @@
       "invalid_password": "Nom d'utilisateur ou mot de passe invalide",
       "invalid_pin": "Code PIN invalide",
       "login_error": "Identifiant invalide",
-      "too_many_attempts": "Trop de tentatives. Réessayez dans {retry_after} secondes."
+      "too_many_attempts": "Trop de tentatives. Réessayez dans {retry_after} secondes.",
+      "invalid_login": "L'appareil a refusé la connexion",
+      "adopt_origin_active": "L'intégration ESPSomfy RTS est encore active pour cette carte.",
+      "adopt_not_approved": "Cochez « J'approuve la reprise » pour continuer, ou fermez cette fenêtre pour annuler."
     },
     "step": {
       "confirm": {
@@ -55,30 +63,54 @@
         },
         "description": "Cet appareil demande une authentification. Saisissez le code PIN ou le mot de passe définis dans ESPSomfy-RTS pour que Home Assistant puisse s'y connecter.",
         "title": "Authentification ESPSomfy-RTS"
-      }
-    }
-  },
-  "options": {
-    "error": {
-      "cannot_connect": "Échec de la connexion",
-      "discovery_error": "Appareil non trouvé",
-      "invalid_host": "Nom d'hôte ou adresse IP invalide",
-      "unknown": "Erreur inattendue",
-      "invalid_password": "Nom d'utilisateur ou mot de passe invalide",
-      "invalid_pin": "Code PIN invalide",
-      "login_error": "Identifiant invalide",
-      "too_many_attempts": "Trop de tentatives. Réessayez dans {retry_after} secondes."
-    },
-    "step": {
-      "init": {
+      },
+      "reconfigure": {
         "data": {
           "host": "Adresse hôte pour le dispositif ESPSomfy-RTS",
           "username": "Nom d'utilisateur",
           "password": "Mot de passe",
           "pin": "Code PIN"
         },
-        "title": "Configurer ESPSomfy-RTS",
-        "description": "Paramétrage des options de sécurité configurées pour votre dispositif"
+        "description": "Modifiez l'adresse de l'appareil ou les identifiants définis dans ESPSomfy-RTS.",
+        "title": "Reconfigurer ESPSomfy-RTS"
+      },
+      "adopt_menu": {
+        "title": "Cette carte est déjà configurée",
+        "description": "{name} ({host}) est déjà gérée par l'intégration ESPSomfy RTS d'origine, avec {count} entités.\n\nVous pouvez reprendre ses entités ici, en gardant leurs noms, leur historique et vos tableaux de bord, ou ajouter la carte à part, avec de nouvelles entités.",
+        "menu_options": {
+          "adopt_precondition": "Reprendre ses entités (vous verrez le détail et l'approuverez avant tout changement)",
+          "add_apart": "L'ajouter à part (nouvelles entités ; l'intégration d'origine n'est pas touchée)"
+        }
+      },
+      "adopt_precondition": {
+        "title": "Désactiver d'abord l'intégration d'origine",
+        "description": "Home Assistant ne déplace pas une entité en service. Désactivez vous-même l'entrée de {name} dans l'intégration d'origine :\n\n1. Paramètres › Appareils et services › ESPSomfy RTS\n2. Menu ⋮ de {name} › Désactiver\n\nRevenez ici et validez. Désactiver ne supprime rien : les entités et leur historique restent en place jusqu'à votre approbation."
+      },
+      "adopt_summary": {
+        "title": "Reprise de {name}",
+        "description": "Voici ce qui va se passer. Rien n'a encore été modifié.\n\n**Entités reprises : {count}** ({domains}), avec leur nom affiché, leur historique et leur pièce.\n\n**Automatisations et scripts à corriger ensuite :**\n{calls}\n\nLe domaine des actions change : `espsomfy_rts.` devient `espsomfy_rts_enhanced.` (même nom d'action). Ces automatisations ne sont pas modifiées ; la liste vous restera dans Réparations.\n\n**Sans équivalent ici :**\n{orphans}",
+        "data": {
+          "adopt_drop_orphans": "Retirer aussi les entités sans équivalent",
+          "approve": "J'approuve la reprise"
+        },
+        "data_description": {
+          "adopt_drop_orphans": "Sinon elles restent dans l'intégration d'origine, indisponibles.",
+          "approve": "Les entités passent dans ESPSomfy-RTS Enhanced. L'intégration d'origine reste installée, sans entité : vous la supprimerez vous-même."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "ESPSomfy-RTS",
+        "description": "Les équipements, groupes, scènes, plannings et sauvegardes se modifient dans le panneau ESPSomfy RTS. Il s'ouvre par le bouton en haut de la page de l'intégration, à côté de « Ajouter un hub », ou par la barre latérale si vous y avez ajouté son entrée.",
+        "data": {
+          "dev_channel": "Canal développeur"
+        },
+        "data_description": {
+          "dev_channel": "Les mises à jour du firmware peuvent aussi proposer la dernière version de développement, publiée à chaque modification. Réservé aux essais : une telle version peut être instable."
+        }
       }
     }
   },
@@ -89,6 +121,9 @@
       },
       "backup": {
         "name": "Sauvegarder"
+      },
+      "download_backup": {
+        "name": "Télécharger la sauvegarde"
       }
     },
     "update": {
@@ -121,7 +156,22 @@
         "name": "Profil Matériel"
       },
       "reset_reason": {
-        "name": "Dernier redémarrage"
+        "name": "Dernier redémarrage",
+        "state": {
+          "poweron": "Coupure d'alimentation",
+          "ext": "Bouton de réinitialisation",
+          "sw": "Redémarrage demandé (interface ou mise à jour)",
+          "panic": "Erreur interne",
+          "int_wdt": "Redémarrage de sécurité (interruptions)",
+          "task_wdt": "Redémarrage de sécurité (tâche bloquée)",
+          "wdt": "Redémarrage de sécurité",
+          "deepsleep": "Sortie de veille",
+          "brownout": "Tension d'alimentation insuffisante",
+          "sdio": "Réinitialisation SDIO",
+          "prevent_time": "Redémarrage préventif (heure fixe)",
+          "prevent_heap": "Redémarrage préventif (mémoire basse)",
+          "unknown": "Cause inconnue"
+        }
       },
       "boot_time": {
         "name": "Démarré"
@@ -151,13 +201,19 @@
         "name": "Mémoire libre"
       },
       "max_memory": {
-        "name": "Mémoire maximale"
+        "name": "Plus grand bloc libre"
       },
       "min_memory": {
         "name": "Mémoire minimale"
       },
       "ip_addresss": {
         "name": "Adresse IP"
+      },
+      "schedule_last_run": {
+        "name": "{name} ({time}) dernier déclenchement"
+      },
+      "last_backup": {
+        "name": "Dernière sauvegarde"
       }
     },
     "switch": {
@@ -169,6 +225,37 @@
       },
       "schedule_enabled": {
         "name": "{name} ({time})"
+      }
+    },
+    "event": {
+      "listener": {
+        "state_attributes": {
+          "event_type": {
+            "name": "Type d'appui",
+            "state": {
+              "up": "Montée",
+              "down": "Descente",
+              "my": "My",
+              "my_up": "My + Montée",
+              "my_down": "My + Descente",
+              "up_down": "Montée + Descente",
+              "my_up_down": "My + Montée + Descente",
+              "prog": "Prog",
+              "sun_flag": "Soleil activé",
+              "flag": "Soleil désactivé",
+              "step_up": "Pas vers le haut",
+              "step_down": "Pas vers le bas",
+              "toggle": "Bascule",
+              "favorite": "Favori",
+              "stop": "Stop"
+            }
+          }
+        }
+      }
+    },
+    "cover": {
+      "home": {
+        "name": "Toute la maison"
       }
     }
   },
@@ -292,6 +379,110 @@
     "backup": {
       "name": "Sauvegarder",
       "description": "Lance une sauvegarde de la configuration du boîtier ESPSomfy-RTS"
+    },
+    "set_my_position": {
+      "name": "Définir la position favorite (My)",
+      "description": "Amène l'équipement à cette position puis la mémorise comme position favorite, comme un appui long sur My. La même valeur que l'actuelle l'efface.",
+      "fields": {
+        "position": {
+          "name": "Position favorite",
+          "description": "Position favorite de l'équipement"
+        },
+        "tilt_position": {
+          "name": "Inclinaison favorite",
+          "description": "Inclinaison favorite des lames"
+        },
+        "learn": {
+          "name": "Déjà apprise par le moteur",
+          "description": "Le moteur connaît déjà cette position et l'équipement s'y trouve : l'enregistrer sans rien émettre"
+        }
+      }
+    },
+    "delete_backups": {
+      "name": "Effacer les sauvegardes",
+      "description": "Efface les fichiers de sauvegarde de l'appareil gardés dans Home Assistant. L'appareil lui-même n'est pas touché.",
+      "fields": {
+        "keep": {
+          "name": "Conserver",
+          "description": "Nombre de sauvegardes les plus récentes à garder. 0 les efface toutes."
+        }
+      }
+    },
+    "create_schedule": {
+      "name": "Créer un planning",
+      "description": "Crée sur l'appareil un planning pour cet équipement ou ce groupe. Il s'exécute sur l'appareil lui-même, sans que Home Assistant soit nécessaire.",
+      "fields": {
+        "days": {
+          "name": "Jours",
+          "description": "Jours où le planning s'exécute."
+        },
+        "time_ref": {
+          "name": "Référence horaire",
+          "description": "Une heure fixe, ou le lever ou le coucher du soleil."
+        },
+        "time": {
+          "name": "Heure",
+          "description": "Obligatoire pour une heure fixe."
+        },
+        "offset": {
+          "name": "Décalage",
+          "description": "Minutes avant (négatif) ou après le lever ou le coucher du soleil."
+        },
+        "action": {
+          "name": "Action",
+          "description": "Ce que fait le planning."
+        },
+        "position": {
+          "name": "Position",
+          "description": "Position à atteindre, 100 = ouvert."
+        },
+        "tilt_position": {
+          "name": "Inclinaison",
+          "description": "Inclinaison à atteindre, 100 = ouvert."
+        },
+        "name": {
+          "name": "Nom",
+          "description": "Par défaut, le nom de l'équipement."
+        },
+        "enabled": {
+          "name": "Actif",
+          "description": "Créer le planning actif."
+        }
+      }
+    },
+    "create_scene_schedule": {
+      "name": "Créer un planning de scène",
+      "description": "Crée sur l'appareil un planning qui lance cette scène. Il s'exécute sur l'appareil lui-même, Home Assistant n'a pas besoin d'être démarré.",
+      "fields": {
+        "days": {
+          "name": "Jours",
+          "description": "Jours où le planning s'exécute."
+        },
+        "time_ref": {
+          "name": "Référence horaire",
+          "description": "Une heure fixe, ou le lever ou le coucher du soleil."
+        },
+        "time": {
+          "name": "Heure",
+          "description": "Obligatoire pour une heure fixe."
+        },
+        "offset": {
+          "name": "Décalage",
+          "description": "Minutes avant (négatif) ou après le lever ou le coucher du soleil."
+        },
+        "name": {
+          "name": "Nom",
+          "description": "Par défaut, le nom de la scène."
+        },
+        "enabled": {
+          "name": "Actif",
+          "description": "Créer le planning actif."
+        }
+      }
+    },
+    "delete_schedule": {
+      "name": "Supprimer le planning",
+      "description": "Supprime le planning sur l'appareil. Cibler l'interrupteur du planning."
     }
   },
   "exceptions": {
@@ -312,6 +503,183 @@
     },
     "release_notes_fetch_error_exception": {
       "message": "Erreur lors de la récupération des notes de version."
+    },
+    "ota_no_image": {
+      "message": "Aucune image {version} pour l'appareil {board} (table de partitions {layout})"
+    },
+    "ota_download_http": {
+      "message": "Échec du téléchargement du micrologiciel : HTTP {status}"
+    },
+    "ota_download_truncated": {
+      "message": "Téléchargement du micrologiciel incomplet : {received}/{expected} octets"
+    },
+    "ota_download_checksum": {
+      "message": "Le micrologiciel téléchargé ne correspond pas à son empreinte publiée"
+    },
+    "ota_device_unreachable": {
+      "message": "Appareil injoignable à l'adresse {host}"
+    },
+    "ota_upload_interrupted": {
+      "message": "Envoi du micrologiciel vers {host} interrompu : {error}"
+    },
+    "ota_device_refused": {
+      "message": "L'appareil a refusé le micrologiciel (HTTP {status}) : {desc}"
+    },
+    "ota_install_mode_missing": {
+      "message": "Le firmware de secours est absent de l'appareil {host} : réinstallez-le avec le bouton Réinstaller de sa tuile Espace des firmwares"
+    },
+    "ota_install_mode_timeout": {
+      "message": "L'appareil {host} n'a pas répondu sur son firmware de secours ; il revient seul à son micrologiciel principal au bout de 10 minutes"
+    },
+    "ota_no_answer": {
+      "message": "L'appareil n'a pas répondu dans les 3 minutes suivant la mise à jour ; vérifiez-le à l'adresse {host}"
+    },
+    "ota_rolled_back": {
+      "message": "L'appareil a redémarré sur {running} au lieu de {version} (retour à la version précédente ?)"
+    },
+    "ota_backup_failed": {
+      "message": "Échec de la sauvegarde de la configuration, mise à jour annulée"
+    },
+    "ota_no_version": {
+      "message": "Aucune version du micrologiciel à installer"
+    },
+    "ota_failed": {
+      "message": "Échec de la mise à jour du micrologiciel : {error}"
+    },
+    "device_unreachable": {
+      "message": "Appareil injoignable à l'adresse {host}"
+    },
+    "command_failed": {
+      "message": "L'appareil a refusé {command} (HTTP {status}) : {error}"
+    },
+    "command_unauthorized": {
+      "message": "L'appareil a refusé {command} : PIN ou mot de passe à ressaisir dans l'intégration"
+    },
+    "backup_failed": {
+      "message": "Échec de la sauvegarde de la configuration de {host}"
+    },
+    "not_supported_for_group": {
+      "message": "Cette action ne s'applique pas à un groupe"
+    },
+    "backup_delete_failed": {
+      "message": "Impossible d'effacer les sauvegardes : {error}"
+    },
+    "backup_download_title": {
+      "message": "Sauvegarde de {device}"
+    },
+    "backup_download_message": {
+      "message": "Télécharger : {link}. Le lien reste valable {minutes} minutes ; le fichier se restaure depuis l'interface de l'appareil."
+    },
+    "schedule_needs_time": {
+      "message": "Un planning à heure fixe demande une heure."
+    },
+    "schedule_needs_position": {
+      "message": "Aller à une position demande une position."
+    },
+    "schedule_needs_tilt": {
+      "message": "L'inclinaison seule demande une inclinaison."
+    },
+    "schedule_mixed_group": {
+      "message": "Ce groupe mélange des membres inversés et des membres normaux : l'appareil leur enverrait la même valeur. Créez un planning par équipement."
+    },
+    "schedules_unsupported": {
+      "message": "Ce firmware ne permet pas de gérer les plannings depuis Home Assistant."
+    },
+    "my_learn_unsupported": {
+      "message": "Ce firmware déplace l'équipement pour enregistrer sa position My : relancez l'action sans « Déjà apprise par le moteur »."
+    },
+    "not_a_schedule": {
+      "message": "{entity_id} n'est pas un planning."
+    },
+    "schedule_needs_target": {
+      "message": "Choisissez un équipement ou un groupe."
+    },
+    "schedule_needs_days": {
+      "message": "Choisissez au moins un jour."
+    },
+    "name_too_long": {
+      "message": "L'appareil garde {max} caractères au plus ; une lettre accentuée compte pour deux."
+    },
+    "registry_sync_title": {
+      "message": "ESPSomfy-RTS"
+    },
+    "registry_not_sent": {
+      "message": "L'appareil n'a pas pris en compte la modification de « {name} » : il était injoignable ou l'a refusée. Le changement n'existe que dans Home Assistant."
+    },
+    "adopt_origin_active": {
+      "message": "L'entrée {name} de l'intégration d'origine est de nouveau active : désactivez-la pour terminer la reprise."
+    },
+    "ota_v3_usb": {
+      "message": "La version {version} ne s'installe pas depuis la v2 par mise à jour en ligne : installez-la par câble USB avec l'installateur web ({installer})."
+    }
+  },
+  "selector": {
+    "schedule_days": {
+      "options": {
+        "mon": "Lundi",
+        "tue": "Mardi",
+        "wed": "Mercredi",
+        "thu": "Jeudi",
+        "fri": "Vendredi",
+        "sat": "Samedi",
+        "sun": "Dimanche"
+      }
+    },
+    "schedule_time_ref": {
+      "options": {
+        "clock": "Heure fixe",
+        "sunrise": "Lever du soleil",
+        "sunset": "Coucher du soleil"
+      }
+    },
+    "schedule_action": {
+      "options": {
+        "position": "Aller à une position",
+        "my": "Aller à la position favorite (My)",
+        "tilt_only": "Inclinaison seule"
+      }
+    }
+  },
+  "issues": {
+    "finish_adoption": {
+      "title": "Finir la reprise de {name}",
+      "description": "Les entités de {name} sont reprises. Il reste :\n\n1. Corriger ces automatisations et scripts : remplacez `espsomfy_rts.` par `espsomfy_rts_enhanced.` (même nom d'action) et rechoisissez les actions d'appareil.\n{calls}\n2. Supprimer l'entrée d'origine, désormais vide : Paramètres › Appareils et services › ESPSomfy RTS › ⋮ › Supprimer.\n3. Désinstaller l'intégration d'origine dans HACS, sinon elle reproposera la carte.\n\nCe message disparaît de lui-même une fois tout cela fait."
+    },
+    "origin_firmware": {
+      "title": "{name} tourne sur le firmware d'origine {version}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name} tourne sur le firmware d'origine {version}",
+            "description": "Cet appareil ne peut pas recevoir les versions actuelles par mise à jour en ligne : il ne consulte que le dépôt d'origine. Le passage se fait par une installation complète par USB, qui **efface sa mémoire** (voir le [guide d'installation]({guide})).\n\nAvant cela, gardez une sauvegarde : elle contient vos équipements, leurs télécommandes et les **codes tournants**, sans lesquels les moteurs ne répondraient plus.\n\nL'intégration continue de fonctionner en {version} ; rien ne presse. Valider enregistre une sauvegarde dans Home Assistant."
+          }
+        },
+        "error": {
+          "backup_failed": "La sauvegarde a échoué : l'appareil n'a pas répondu ou l'a refusée."
+        },
+        "abort": {
+          "backup_done": "Sauvegarde enregistrée dans Home Assistant.\n\nTéléchargez-la : {link} (lien valable {minutes} minutes).\n\nEnsuite, suivez le [guide d'installation]({guide}) : sauvegarder (fait), flasher, restaurer. Après la restauration, vérifiez les broches de la radio : une sauvegarde antérieure à la v2.5.0 ne les restaure pas correctement.",
+          "device_unavailable": "L'appareil n'est pas chargé dans Home Assistant pour le moment. Réessayez quand il sera joignable."
+        }
+      }
+    },
+    "v3_usb_required": {
+      "title": "{name} : la v3 s'installe par câble USB",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name} : la v3 s'installe par câble USB",
+            "description": "La version {latest} est disponible, mais elle ne s'installe pas depuis {version} par mise à jour en ligne : sa table de partition est différente. Le passage se fait par câble USB avec l'[installateur web]({installer}) (voir le [guide de migration]({guide})).\n\nAvant cela, gardez une sauvegarde : elle contient vos équipements, leurs télécommandes et les **codes tournants**, sans lesquels les moteurs ne répondraient plus.\n\nL'intégration continue de fonctionner en {version} ; rien ne presse. Valider enregistre une sauvegarde dans Home Assistant."
+          }
+        },
+        "error": {
+          "backup_failed": "La sauvegarde a échoué : l'appareil n'a pas répondu ou l'a refusée."
+        },
+        "abort": {
+          "backup_done": "Sauvegarde enregistrée dans Home Assistant.\n\nTéléchargez-la : {link} (lien valable {minutes} minutes).\n\nEnsuite, ouvrez l'[installateur web]({installer}) : flashez la v3 par câble USB, puis restaurez cette sauvegarde (voir le [guide de migration]({guide})).",
+          "device_unavailable": "L'appareil n'est pas chargé dans Home Assistant pour le moment. Réessayez quand il sera joignable."
+        }
+      }
     }
   }
 }

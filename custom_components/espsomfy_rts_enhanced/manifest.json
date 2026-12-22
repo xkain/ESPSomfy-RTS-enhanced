@@ -3,19 +3,14 @@
   "name": "ESPSomfy-RTS Enhanced",
   "codeowners": ["@xkain"],
   "config_flow": true,
-  "dependencies": [],
-  "documentation": "https://github.com/xkain/espsomfy-rts-enhanced/wiki",
+  "dependencies": ["http", "panel_custom", "websocket_api"],
+  "documentation": "https://xkain.github.io/ESPSomfy-RTS/guide/home-assistant/",
   "homekit": {},
   "integration_type": "hub",
   "iot_class": "local_push",
-  "issue_tracker": "https://github.com/xkain/espsomfy-rts-enhanced/issues",
-  "requirements": ["websocket-client>=1.8.0", "aiofiles"],
-  "ssdp": [
-    {
-      "deviceType": "urn:schemas-xkain-org:device:Somfy:1"
-    }
-  ],
-  "version": "2.6.0",
+  "issue_tracker": "https://github.com/xkain/ESPSomfy-RTS-enhanced/issues",
+  "requirements": [],
+  "version": "3.0.0",
   "zeroconf": [
     {
       "type": "_espsomfy_rts._tcp.local.",

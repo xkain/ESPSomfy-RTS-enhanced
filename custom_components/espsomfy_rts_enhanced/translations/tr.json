@@ -1,0 +1,685 @@
+{
+  "config": {
+    "abort": {
+      "no_devices_found": "Ağda denetleyici bulunamadı",
+      "single_instance_allowed": "Zaten yapılandırılmış. Yalnızca tek bir yapılandırma mümkündür.",
+      "reauth_successful": "Yeniden kimlik doğrulama başarılı",
+      "reconfigure_successful": "Yeniden yapılandırma başarılı",
+      "wrong_device": "Bu adres başka bir ESPSomfy-RTS denetleyicisine ait",
+      "already_configured": "Bu cihaz zaten yapılandırılmış",
+      "already_in_progress": "Bu cihazın yapılandırması zaten devam ediyor",
+      "adopt_origin_gone": "Özgün entegrasyonun girişi bu arada silindi: kartı normal şekilde ekleyin."
+    },
+    "error": {
+      "cannot_connect": "Bağlanılamadı",
+      "discovery_error": "Denetleyici bulunamadı",
+      "invalid_host": "Geçersiz ana bilgisayar adı veya IP adresi",
+      "unknown": "Beklenmeyen hata",
+      "invalid_password": "Geçersiz kullanıcı adı veya parola",
+      "invalid_pin": "Geçersiz PIN kodu",
+      "login_error": "Geçersiz oturum açma bilgileri",
+      "too_many_attempts": "Çok fazla deneme. {retry_after} saniye sonra yeniden deneyin.",
+      "invalid_login": "Cihaz oturum açmayı reddetti",
+      "adopt_origin_active": "ESPSomfy RTS entegrasyonu bu kart için hâlâ etkin.",
+      "adopt_not_approved": "Devam etmek için \"Devralmayı onaylıyorum\" kutusunu işaretleyin ya da iptal etmek için bu pencereyi kapatın."
+    },
+    "step": {
+      "confirm": {
+        "data": {
+          "host": "ESPSomfy-RTS denetleyicisinin adresi",
+          "username": "Kullanıcı adı",
+          "password": "Parola",
+          "pin": "PIN kodu"
+        },
+        "title": "ESPSomfy-RTS'i yapılandır",
+        "description": "Denetleyicinizde ayarlanmış güvenlik seçeneklerini girin"
+      },
+      "user": {
+        "data": {
+          "host": "ESPSomfy-RTS denetleyicisinin adresi",
+          "username": "Kullanıcı adı",
+          "password": "Parola",
+          "pin": "PIN kodu"
+        },
+        "description": "Denetleyicinizde ayarlanmış güvenlik seçeneklerini girin",
+        "title": "ESPSomfy-RTS'i yapılandır"
+      },
+      "zeroconf_confirm": {
+        "data": {
+          "host": "ESPSomfy-RTS denetleyicisinin adresi",
+          "username": "Kullanıcı adı",
+          "password": "Parola",
+          "pin": "PIN kodu"
+        },
+        "description": "Sunucu kimliği {server_id} olan {model} Home Assistant'a eklensin mi?",
+        "title": "ESPSomfy-RTS bulundu"
+      },
+      "reauth_confirm": {
+        "data": {
+          "host": "ESPSomfy-RTS denetleyicisinin adresi",
+          "username": "Kullanıcı adı",
+          "password": "Parola",
+          "pin": "PIN kodu"
+        },
+        "description": "Bu denetleyici kimlik doğrulama istiyor. Home Assistant'ın bağlanabilmesi için ESPSomfy-RTS'te ayarlanan PIN'i veya parolayı girin.",
+        "title": "ESPSomfy-RTS kimlik doğrulaması"
+      },
+      "reconfigure": {
+        "data": {
+          "host": "ESPSomfy-RTS denetleyicisinin adresi",
+          "username": "Kullanıcı adı",
+          "password": "Parola",
+          "pin": "PIN kodu"
+        },
+        "description": "Denetleyicinin adresini veya ESPSomfy-RTS'te ayarlanan kimlik bilgilerini değiştirin.",
+        "title": "ESPSomfy-RTS'i yeniden yapılandır"
+      },
+      "adopt_menu": {
+        "title": "Bu kart zaten yapılandırılmış",
+        "description": "{name} ({host}) zaten özgün ESPSomfy RTS entegrasyonu tarafından {count} varlıkla yönetiliyor.\n\nVarlıklarını adlarını, geçmişlerini ve panolarınızı koruyarak burada devralabilir ya da kartı yeni varlıklarla ayrıca ekleyebilirsiniz.",
+        "menu_options": {
+          "adopt_precondition": "Varlıklarını devral (herhangi bir değişiklikten önce ayrıntıları görüp onaylayacaksınız)",
+          "add_apart": "Ayrıca ekle (yeni varlıklar; özgün entegrasyona dokunulmaz)"
+        }
+      },
+      "adopt_precondition": {
+        "title": "Önce özgün entegrasyonu devre dışı bırakın",
+        "description": "Home Assistant kullanımdaki bir varlığı taşımaz. Özgün entegrasyondaki {name} girişini kendiniz devre dışı bırakın:\n\n1. Ayarlar › Cihazlar ve hizmetler › ESPSomfy RTS\n2. {name} için ⋮ menüsü › Devre dışı bırak\n\nArdından buraya dönüp gönderin. Devre dışı bırakmak hiçbir şeyi silmez: varlıklar ve geçmişleri onayınıza kadar yerinde kalır."
+      },
+      "adopt_summary": {
+        "title": "{name} devralınıyor",
+        "description": "Olacaklar şunlar. Henüz hiçbir şey değiştirilmedi.\n\n**Devralınan varlıklar: {count}** ({domains}); görünen adları, geçmişleri ve alanlarıyla.\n\n**Sonrasında düzeltilecek otomasyonlar ve betikler:**\n{calls}\n\nEylem alanı değişir: `espsomfy_rts.` yerine `espsomfy_rts_enhanced.` (aynı eylem adı). Bu otomasyonlar değiştirilmez; liste Onarımlar bölümünde kalır.\n\n**Burada karşılığı olmayanlar:**\n{orphans}",
+        "data": {
+          "adopt_drop_orphans": "Karşılığı olmayan varlıkları da kaldır",
+          "approve": "Devralmayı onaylıyorum"
+        },
+        "data_description": {
+          "adopt_drop_orphans": "Aksi halde özgün entegrasyonda, kullanılamaz durumda kalırlar.",
+          "approve": "Varlıklar ESPSomfy-RTS Enhanced'e geçer. Özgün entegrasyon varlıksız olarak kurulu kalır: onu siz kaldıracaksınız."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "ESPSomfy-RTS",
+        "description": "Cihazlar, gruplar, sahneler, zamanlamalar ve yedekler ESPSomfy RTS panelinden düzenlenir. Panel, entegrasyon sayfasının üstünde “Hub ekle” düğmesinin yanındaki düğmeyle ya da girişini eklediyseniz kenar çubuğundan açılır.",
+        "data": {
+          "dev_channel": "Geliştirici kanalı"
+        },
+        "data_description": {
+          "dev_channel": "Ürün yazılımı güncellemeleri, her değişiklikte yayımlanan en son geliştirme sürümünü de listeleyebilir. Test amaçlıdır: böyle bir sürüm kararsız olabilir."
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "reboot": {
+        "name": "Yeniden başlat"
+      },
+      "backup": {
+        "name": "Yedekle"
+      },
+      "download_backup": {
+        "name": "Yedeği indir"
+      }
+    },
+    "update": {
+      "firmware": {
+        "name": "ESP32 ürün yazılımı"
+      }
+    },
+    "binary_sensor": {
+      "sun_sensor": {
+        "name": "Güneş"
+      },
+      "wind_sensor": {
+        "name": "Rüzgâr"
+      }
+    },
+    "sensor": {
+      "remote_rssi": {
+        "name": "Verici {index}"
+      },
+      "schedule_next_time": {
+        "name": "{name} ({time}) sonraki çalışma"
+      },
+      "host_name": {
+        "name": "Ana bilgisayar adı"
+      },
+      "chip_model": {
+        "name": "Yonga türü"
+      },
+      "hardware_profile": {
+        "name": "Donanım profili"
+      },
+      "reset_reason": {
+        "name": "Son yeniden başlatma",
+        "state": {
+          "poweron": "Güç kesintisi",
+          "ext": "Sıfırlama düğmesi",
+          "sw": "İstenen yeniden başlatma (arayüz ya da güncelleme)",
+          "panic": "Dahili hata",
+          "int_wdt": "Güvenlik yeniden başlatması (kesmeler)",
+          "task_wdt": "Güvenlik yeniden başlatması (takılan görev)",
+          "wdt": "Güvenlik yeniden başlatması",
+          "deepsleep": "Uykudan çıkış",
+          "brownout": "Yetersiz besleme gerilimi",
+          "sdio": "SDIO sıfırlaması",
+          "prevent_time": "Önleyici yeniden başlatma (sabit saat)",
+          "prevent_heap": "Önleyici yeniden başlatma (düşük bellek)",
+          "unknown": "Bilinmeyen neden"
+        }
+      },
+      "boot_time": {
+        "name": "Başlatılma"
+      },
+      "net_connected_since": {
+        "name": "Ağa bağlanma zamanı"
+      },
+      "conn_type": {
+        "name": "Bağlantı"
+      },
+      "wifi_sensor": {
+        "name": "Wi-Fi sinyal gücü"
+      },
+      "wifi_ssid": {
+        "name": "Wi-Fi SSID"
+      },
+      "wifi_channel": {
+        "name": "Wi-Fi kanalı"
+      },
+      "eth_speed": {
+        "name": "Bağlantı hızı"
+      },
+      "eth_full_duplex": {
+        "name": "Tam çift yönlü"
+      },
+      "free_memory": {
+        "name": "Boş bellek"
+      },
+      "max_memory": {
+        "name": "En büyük boş blok"
+      },
+      "min_memory": {
+        "name": "En düşük bellek"
+      },
+      "ip_addresss": {
+        "name": "IP adresi"
+      },
+      "schedule_last_run": {
+        "name": "{name} ({time}) son çalışma"
+      },
+      "last_backup": {
+        "name": "Son yedek"
+      }
+    },
+    "switch": {
+      "sun_mode_switch": {
+        "name": "Güneş sensörü"
+      },
+      "dry_contact_switch": {
+        "name": "Kuru kontak"
+      },
+      "schedule_enabled": {
+        "name": "{name} ({time})"
+      }
+    },
+    "event": {
+      "listener": {
+        "state_attributes": {
+          "event_type": {
+            "name": "Basma türü",
+            "state": {
+              "up": "Yukarı",
+              "down": "Aşağı",
+              "my": "My",
+              "my_up": "My + Yukarı",
+              "my_down": "My + Aşağı",
+              "up_down": "Yukarı + Aşağı",
+              "my_up_down": "My + Yukarı + Aşağı",
+              "prog": "Prog",
+              "sun_flag": "Güneş açık",
+              "flag": "Güneş kapalı",
+              "step_up": "Adım adım yukarı",
+              "step_down": "Adım adım aşağı",
+              "toggle": "Aç/kapat",
+              "favorite": "Favori",
+              "stop": "Durdur"
+            }
+          }
+        }
+      }
+    },
+    "cover": {
+      "home": {
+        "name": "Tüm ev"
+      }
+    }
+  },
+  "services": {
+    "open_shade": {
+      "name": "Cihazı aç",
+      "description": "Cihazı tamamen açar"
+    },
+    "close_shade": {
+      "name": "Cihazı kapat",
+      "description": "Cihazı tamamen kapatır"
+    },
+    "stop_shade": {
+      "name": "Cihazı durdur",
+      "description": "Cihazı bulunduğu konumda durdurur"
+    },
+    "set_shade_position": {
+      "name": "Konumu ayarla",
+      "description": "Cihazın açıklık konumunu yüzde olarak ayarlar",
+      "fields": {
+        "position": {
+          "name": "Konum",
+          "description": "Cihazın hedef konumu"
+        }
+      }
+    },
+    "tilt_open": {
+      "name": "Eğimi aç",
+      "description": "Lamelleri açık konuma eğer"
+    },
+    "tilt_close": {
+      "name": "Eğimi kapat",
+      "description": "Lamelleri kapalı konuma eğer"
+    },
+    "set_tilt_position": {
+      "name": "Eğim konumunu ayarla",
+      "description": "Lamellerin eğim konumunu yüzde olarak ayarlar",
+      "fields": {
+        "tilt_position": {
+          "name": "Eğim konumu",
+          "description": "Lamellerin hedef eğimi"
+        }
+      }
+    },
+    "set_current_position": {
+      "name": "Geçerli konumu zorla",
+      "description": "Motoru çalıştırmadan HA'daki geçerli konumu ayarlar",
+      "fields": {
+        "position": {
+          "name": "Konum",
+          "description": "Kaydedilecek konum değeri"
+        }
+      }
+    },
+    "set_current_tilt_position": {
+      "name": "Geçerli eğim konumunu zorla",
+      "description": "Motoru çalıştırmadan HA'daki geçerli eğim konumunu ayarlar",
+      "fields": {
+        "tilt_position": {
+          "name": "Eğim konumu",
+          "description": "Kaydedilecek eğim değeri"
+        }
+      }
+    },
+    "set_sunny": {
+      "name": "Güneş durumunu ayarla",
+      "description": "Motora havanın güneşli olup olmadığını bildiren bir komut gönderir",
+      "fields": {
+        "sunny": {
+          "name": "Güneşli",
+          "description": "Hava güneşliyse işaretleyin"
+        }
+      }
+    },
+    "set_windy": {
+      "name": "Rüzgâr durumunu ayarla",
+      "description": "Motora havanın rüzgârlı olup olmadığını bildiren bir komut gönderir",
+      "fields": {
+        "windy": {
+          "name": "Rüzgârlı",
+          "description": "Hava rüzgârlıysa işaretleyin"
+        }
+      }
+    },
+    "send_command": {
+      "name": "RTS komutu gönder",
+      "description": "RTS protokolüyle herhangi bir ham komut gönderir",
+      "fields": {
+        "command": {
+          "name": "Komut",
+          "description": "Gönderilecek RTS komutu"
+        },
+        "repeat": {
+          "name": "Tekrar",
+          "description": "Komutun kaç kez tekrarlanacağı"
+        }
+      }
+    },
+    "send_step_command": {
+      "name": "Adım komutu gönder",
+      "description": "Adım adım hareket komutu gönderir",
+      "fields": {
+        "direction": {
+          "name": "Yön",
+          "description": "Adımın yönü (Yukarı / Aşağı)"
+        },
+        "step_size": {
+          "name": "Adım boyutu",
+          "description": "Adımın boyutu (en fazla 127)"
+        },
+        "repeat": {
+          "name": "Tekrar",
+          "description": "Komutun kaç kez tekrarlanacağı"
+        }
+      }
+    },
+    "reboot": {
+      "name": "Yeniden başlat",
+      "description": "ESPSomfy-RTS denetleyicisini yeniden başlatır"
+    },
+    "backup": {
+      "name": "Yedekle",
+      "description": "ESPSomfy-RTS denetleyicisinin yapılandırmasını yedekler"
+    },
+    "set_my_position": {
+      "name": "My konumunu ayarla",
+      "description": "Cihazı bu konuma getirir ve ardından My tuşuna uzun basar gibi favori konum olarak kaydeder. Geçerli değer yeniden girilirse silinir.",
+      "fields": {
+        "position": {
+          "name": "Favori konum",
+          "description": "Cihazın favori konumu"
+        },
+        "tilt_position": {
+          "name": "Favori eğim",
+          "description": "Lamellerin favori eğimi"
+        },
+        "learn": {
+          "name": "Motor tarafından zaten öğrenildi",
+          "description": "Motor bu konumu zaten biliyor ve cihaz bu konumda duruyor: hiçbir şey göndermeden kaydet"
+        }
+      }
+    },
+    "delete_backups": {
+      "name": "Yedekleri sil",
+      "description": "Denetleyicinin Home Assistant'ta tutulan yedek dosyalarını siler. Denetleyicinin kendisi etkilenmez.",
+      "fields": {
+        "keep": {
+          "name": "Sakla",
+          "description": "Saklanacak en yeni yedek sayısı. 0 hepsini siler."
+        }
+      }
+    },
+    "create_schedule": {
+      "name": "Zamanlama oluştur",
+      "description": "Bu cihaz veya grup için denetleyicide bir zamanlama oluşturur. Denetleyicinin kendisinde çalışır, Home Assistant'ın açık olması gerekmez.",
+      "fields": {
+        "days": {
+          "name": "Günler",
+          "description": "Zamanlamanın çalıştığı günler."
+        },
+        "time_ref": {
+          "name": "Zaman referansı",
+          "description": "Sabit bir saat, gün doğumu veya gün batımı."
+        },
+        "time": {
+          "name": "Saat",
+          "description": "Sabit saat için gereklidir."
+        },
+        "offset": {
+          "name": "Kaydırma",
+          "description": "Gün doğumundan veya gün batımından önceki (negatif) ya da sonraki dakika."
+        },
+        "action": {
+          "name": "Eylem",
+          "description": "Zamanlamanın yaptığı iş."
+        },
+        "position": {
+          "name": "Konum",
+          "description": "Ulaşılacak konum, 100 = açık."
+        },
+        "tilt_position": {
+          "name": "Eğim",
+          "description": "Ulaşılacak eğim, 100 = açık."
+        },
+        "name": {
+          "name": "Ad",
+          "description": "Varsayılan olarak cihazın adı."
+        },
+        "enabled": {
+          "name": "Etkin",
+          "description": "Etkin olarak oluştur."
+        }
+      }
+    },
+    "create_scene_schedule": {
+      "name": "Sahne zamanlaması oluştur",
+      "description": "Denetleyicide bu sahneyi çalıştıran bir zamanlama oluşturur. Denetleyicinin kendisinde çalışır, Home Assistant'ın açık olması gerekmez.",
+      "fields": {
+        "days": {
+          "name": "Günler",
+          "description": "Zamanlamanın çalıştığı günler."
+        },
+        "time_ref": {
+          "name": "Zaman referansı",
+          "description": "Sabit bir saat, gün doğumu veya gün batımı."
+        },
+        "time": {
+          "name": "Saat",
+          "description": "Sabit saat için gereklidir."
+        },
+        "offset": {
+          "name": "Kaydırma",
+          "description": "Gün doğumundan veya gün batımından önceki (negatif) ya da sonraki dakika."
+        },
+        "name": {
+          "name": "Ad",
+          "description": "Varsayılan olarak sahnenin adı."
+        },
+        "enabled": {
+          "name": "Etkin",
+          "description": "Etkin olarak oluştur."
+        }
+      }
+    },
+    "delete_schedule": {
+      "name": "Zamanlamayı sil",
+      "description": "Zamanlamayı denetleyiciden siler. Hedef olarak zamanlamanın anahtarını seçin."
+    }
+  },
+  "exceptions": {
+    "schedule_time_sunrise": {
+      "message": "Gün doğumu"
+    },
+    "schedule_time_sunset": {
+      "message": "Gün batımı"
+    },
+    "release_notes_firmware_banner": {
+      "message": "> **Not:** Bu, ESP32 denetleyici kartınızın ürün yazılımını günceller; HACS ile kurduğunuz *ESPSomfy-RTS-enhanced* Home Assistant entegrasyonundan ayrı bir projedir. Sürüm numaraları birbirinden bağımsızdır."
+    },
+    "release_notes_no_description": {
+      "message": "Açıklama yok."
+    },
+    "release_notes_fetch_error_status": {
+      "message": "Sürüm notları yüklenemedi (GitHub kodu: {status})"
+    },
+    "release_notes_fetch_error_exception": {
+      "message": "Sürüm notları alınırken hata oluştu."
+    },
+    "ota_no_image": {
+      "message": "{board} kartı için {version} görüntüsü yok (bölüm düzeni {layout})"
+    },
+    "ota_download_http": {
+      "message": "Ürün yazılımı indirilemedi: HTTP {status}"
+    },
+    "ota_download_truncated": {
+      "message": "Ürün yazılımı eksik indirildi: {received}/{expected} bayt"
+    },
+    "ota_download_checksum": {
+      "message": "İndirilen ürün yazılımı yayımlanan sağlama toplamıyla eşleşmiyor"
+    },
+    "ota_device_unreachable": {
+      "message": "{host} adresindeki denetleyiciye ulaşılamıyor"
+    },
+    "ota_upload_interrupted": {
+      "message": "{host} adresine ürün yazılımı yüklemesi kesildi: {error}"
+    },
+    "ota_device_refused": {
+      "message": "Denetleyici ürün yazılımını reddetti (HTTP {status}): {desc}"
+    },
+    "ota_install_mode_missing": {
+      "message": "{host} adresindeki denetleyicide kurtarma ürün yazılımı yok: Ürün yazılımı alanı kutucuğundaki Yeniden kur düğmesiyle yeniden kurun"
+    },
+    "ota_install_mode_timeout": {
+      "message": "{host} adresindeki denetleyici kurtarma ürün yazılımında yanıt vermedi; 10 dakika sonra kendiliğinden ana ürün yazılımına döner"
+    },
+    "ota_no_answer": {
+      "message": "Denetleyici güncellemeden sonra 3 dakika içinde yanıt vermedi; {host} adresinden kontrol edin"
+    },
+    "ota_rolled_back": {
+      "message": "Denetleyici {version} yerine {running} ile yeniden başladı (geri mi alındı?)"
+    },
+    "ota_backup_failed": {
+      "message": "Yapılandırma yedeklenemedi, güncelleme iptal edildi"
+    },
+    "ota_no_version": {
+      "message": "Kurulacak ürün yazılımı sürümü yok"
+    },
+    "ota_failed": {
+      "message": "Ürün yazılımı güncellemesi başarısız: {error}"
+    },
+    "device_unreachable": {
+      "message": "{host} adresindeki denetleyiciye ulaşılamıyor"
+    },
+    "command_failed": {
+      "message": "Denetleyici {command} komutunu reddetti (HTTP {status}): {error}"
+    },
+    "command_unauthorized": {
+      "message": "Denetleyici {command} komutunu reddetti: entegrasyonda PIN'i veya parolayı yeniden girin"
+    },
+    "backup_failed": {
+      "message": "{host} yapılandırması yedeklenemedi"
+    },
+    "not_supported_for_group": {
+      "message": "Bu eylem bir gruba uygulanamaz"
+    },
+    "backup_delete_failed": {
+      "message": "Yedekler silinemedi: {error}"
+    },
+    "backup_download_title": {
+      "message": "{device} yedeği"
+    },
+    "backup_download_message": {
+      "message": "İndir: {link}. Bağlantı {minutes} dakika geçerlidir; dosya denetleyicinin kendi arayüzünden geri yüklenir."
+    },
+    "schedule_needs_time": {
+      "message": "Sabit saatli bir zamanlama için saat gerekir."
+    },
+    "schedule_needs_position": {
+      "message": "Bir konuma gitmek için konum gerekir."
+    },
+    "schedule_needs_tilt": {
+      "message": "Yalnızca eğim için eğim değeri gerekir."
+    },
+    "schedule_mixed_group": {
+      "message": "Bu grup ters çevrilmiş ve normal üyeleri karıştırıyor: denetleyici hepsine aynı değeri gönderir. Her cihaz için ayrı bir zamanlama oluşturun."
+    },
+    "schedules_unsupported": {
+      "message": "Bu ürün yazılımı zamanlamaları Home Assistant'tan yönetemez."
+    },
+    "my_learn_unsupported": {
+      "message": "Bu ürün yazılımı My konumunu kaydetmek için cihazı hareket ettirir: eylemi “Motor tarafından zaten öğrenildi” olmadan yeniden çalıştırın."
+    },
+    "not_a_schedule": {
+      "message": "{entity_id} bir zamanlama değil."
+    },
+    "schedule_needs_target": {
+      "message": "Bir cihaz veya grup seçin."
+    },
+    "schedule_needs_days": {
+      "message": "En az bir gün seçin."
+    },
+    "name_too_long": {
+      "message": "Denetleyici en fazla {max} karakter saklar; aksanlı veya Türkçeye özgü bir harf iki karakter sayılır."
+    },
+    "registry_sync_title": {
+      "message": "ESPSomfy-RTS"
+    },
+    "registry_not_sent": {
+      "message": "Denetleyici « {name} » üzerinde yapılan değişikliği almadı: ulaşılamadı veya reddetti. Değişiklik yalnızca Home Assistant'ta kalır."
+    },
+    "adopt_origin_active": {
+      "message": "Özgün entegrasyonun {name} girişi yeniden etkin: devralmayı tamamlamak için onu devre dışı bırakın."
+    },
+    "ota_v3_usb": {
+      "message": "{version} sürümü v2'den çevrimiçi güncellemeyle kurulamaz: web yükleyiciyle ({installer}) USB kablosu üzerinden kurun."
+    }
+  },
+  "selector": {
+    "schedule_days": {
+      "options": {
+        "mon": "Pazartesi",
+        "tue": "Salı",
+        "wed": "Çarşamba",
+        "thu": "Perşembe",
+        "fri": "Cuma",
+        "sat": "Cumartesi",
+        "sun": "Pazar"
+      }
+    },
+    "schedule_time_ref": {
+      "options": {
+        "clock": "Sabit saat",
+        "sunrise": "Gün doğumu",
+        "sunset": "Gün batımı"
+      }
+    },
+    "schedule_action": {
+      "options": {
+        "position": "Bir konuma git",
+        "my": "Favori konuma git (My)",
+        "tilt_only": "Yalnızca eğim"
+      }
+    }
+  },
+  "issues": {
+    "finish_adoption": {
+      "title": "{name} devralmasını tamamlayın",
+      "description": "{name} varlıkları devralındı. Kalanlar:\n\n1. Bu otomasyonları ve betikleri düzeltin: `espsomfy_rts.` yerine `espsomfy_rts_enhanced.` yazın (aynı eylem adı) ve cihaz eylemlerini yeniden seçin.\n{calls}\n2. Artık boş olan özgün girişi silin: Ayarlar › Cihazlar ve hizmetler › ESPSomfy RTS › ⋮ › Sil.\n3. Özgün entegrasyonu HACS'ten kaldırın, yoksa kartı yeniden önerir.\n\nHepsi yapıldığında bu mesaj kendiliğinden kaybolur."
+    },
+    "origin_firmware": {
+      "title": "{name} orijinal {version} donanım yazılımını çalıştırıyor",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name} orijinal {version} donanım yazılımını çalıştırıyor",
+            "description": "Bu cihaz güncel sürümleri çevrimiçi güncellemeyle alamaz: yalnızca orijinal depoyu denetler. Geçiş, **belleğini silen** tam bir USB kurulumuyla yapılır ([kurulum kılavuzuna]({guide}) bakın).\n\nÖnce bir yedek alın: cihazlarınızı, kumandalarını ve **değişken kodları** içerir; bunlar olmadan motorlar artık yanıt vermez.\n\nEntegrasyon {version} ile çalışmaya devam eder; acele yok. Gönder, Home Assistant'a bir yedek kaydeder."
+          }
+        },
+        "error": {
+          "backup_failed": "Yedekleme başarısız: cihaz yanıt vermedi ya da reddetti."
+        },
+        "abort": {
+          "backup_done": "Yedek Home Assistant'a kaydedildi.\n\nİndirin: {link} (bağlantı {minutes} dakika geçerli).\n\nArdından [kurulum kılavuzunu]({guide}) izleyin: yedek (yapıldı), yazma, geri yükleme. Geri yüklemeden sonra radyo pinlerini kontrol edin: v2.5.0 öncesi bir yedek onları doğru geri yüklemez.",
+          "device_unavailable": "Cihaz şu anda Home Assistant'ta yüklü değil. Erişilebilir olduğunda yeniden deneyin."
+        }
+      }
+    },
+    "v3_usb_required": {
+      "title": "{name}: v3 USB ile kurulur",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name}: v3 USB ile kurulur",
+            "description": "{latest} sürümü mevcut, ancak {version} sürümünden çevrimiçi güncellemeyle kurulamaz: bölüm tablosu farklıdır. Geçiş, [web yükleyici]({installer}) ile USB kablosu üzerinden yapılır (bkz. [geçiş kılavuzu]({guide})).\n\nÖnce bir yedek alın: cihazlarınızı, kumandalarını ve **değişken kodları** içerir; bunlar olmadan motorlar artık yanıt vermez.\n\nEntegrasyon {version} ile çalışmaya devam eder; acele yok. Gönder, Home Assistant'a bir yedek kaydeder."
+          }
+        },
+        "error": {
+          "backup_failed": "Yedekleme başarısız: cihaz yanıt vermedi ya da reddetti."
+        },
+        "abort": {
+          "backup_done": "Yedek Home Assistant'a kaydedildi.\n\nİndirin: {link} (bağlantı {minutes} dakika geçerli).\n\nArdından [web yükleyiciyi]({installer}) açın: v3'ü USB kablosuyla yükleyin, sonra bu yedeği geri yükleyin (bkz. [geçiş kılavuzu]({guide})).",
+          "device_unavailable": "Cihaz şu anda Home Assistant'ta yüklü değil. Erişilebilir olduğunda yeniden deneyin."
+        }
+      }
+    }
+  }
+}

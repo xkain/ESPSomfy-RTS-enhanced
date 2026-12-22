@@ -1,0 +1,685 @@
+{
+  "config": {
+    "abort": {
+      "no_devices_found": "Inga enheter hittades i nätverket",
+      "single_instance_allowed": "Redan konfigurerad. Endast en konfiguration är möjlig.",
+      "reauth_successful": "Återautentiseringen lyckades",
+      "reconfigure_successful": "Omkonfigurationen lyckades",
+      "wrong_device": "Den här adressen svarar för en annan ESPSomfy-RTS-styrenhet",
+      "already_configured": "Den här enheten är redan konfigurerad",
+      "already_in_progress": "Konfigurationen av den här enheten pågår redan",
+      "adopt_origin_gone": "Posten för den ursprungliga integrationen har tagits bort under tiden: lägg till kortet på vanligt sätt."
+    },
+    "error": {
+      "cannot_connect": "Det gick inte att ansluta",
+      "discovery_error": "Styrenheten hittades inte",
+      "invalid_host": "Ogiltigt värdnamn eller IP-adress",
+      "unknown": "Oväntat fel",
+      "invalid_password": "Ogiltigt användarnamn eller lösenord",
+      "invalid_pin": "Ogiltig PIN-kod",
+      "login_error": "Ogiltiga inloggningsuppgifter",
+      "too_many_attempts": "För många försök. Försök igen om {retry_after} sekunder.",
+      "invalid_login": "Enheten nekade inloggningen",
+      "adopt_origin_active": "Integrationen ESPSomfy RTS är fortfarande aktiv för det här kortet.",
+      "adopt_not_approved": "Kryssa i \"Jag godkänner övertagandet\" för att fortsätta, eller stäng fönstret för att avbryta."
+    },
+    "step": {
+      "confirm": {
+        "data": {
+          "host": "Adress till ESPSomfy-RTS-styrenheten",
+          "username": "Användarnamn",
+          "password": "Lösenord",
+          "pin": "PIN-kod"
+        },
+        "title": "Konfigurera ESPSomfy-RTS",
+        "description": "Ange säkerhetsinställningarna som är konfigurerade på din styrenhet"
+      },
+      "user": {
+        "data": {
+          "host": "Adress till ESPSomfy-RTS-styrenheten",
+          "username": "Användarnamn",
+          "password": "Lösenord",
+          "pin": "PIN-kod"
+        },
+        "description": "Ange säkerhetsinställningarna som är konfigurerade på din styrenhet",
+        "title": "Konfigurera ESPSomfy-RTS"
+      },
+      "zeroconf_confirm": {
+        "data": {
+          "host": "Adress till ESPSomfy-RTS-styrenheten",
+          "username": "Användarnamn",
+          "password": "Lösenord",
+          "pin": "PIN-kod"
+        },
+        "description": "Vill du lägga till {model} med server-ID {server_id} i Home Assistant?",
+        "title": "ESPSomfy-RTS hittad"
+      },
+      "reauth_confirm": {
+        "data": {
+          "host": "Adress till ESPSomfy-RTS-styrenheten",
+          "username": "Användarnamn",
+          "password": "Lösenord",
+          "pin": "PIN-kod"
+        },
+        "description": "Den här styrenheten kräver autentisering. Ange PIN-koden eller lösenordet som är inställt i ESPSomfy-RTS så att Home Assistant kan ansluta till den.",
+        "title": "ESPSomfy-RTS-autentisering"
+      },
+      "reconfigure": {
+        "data": {
+          "host": "Adress till ESPSomfy-RTS-styrenheten",
+          "username": "Användarnamn",
+          "password": "Lösenord",
+          "pin": "PIN-kod"
+        },
+        "description": "Ändra styrenhetens adress eller inloggningsuppgifterna som är inställda i ESPSomfy-RTS.",
+        "title": "Konfigurera om ESPSomfy-RTS"
+      },
+      "adopt_menu": {
+        "title": "Det här kortet är redan konfigurerat",
+        "description": "{name} ({host}) hanteras redan av den ursprungliga integrationen ESPSomfy RTS, med {count} entiteter.\n\nDu kan ta över dess entiteter här och behålla namn, historik och instrumentpaneler, eller lägga till kortet separat med nya entiteter.",
+        "menu_options": {
+          "adopt_precondition": "Ta över dess entiteter (du ser detaljerna och godkänner dem innan något ändras)",
+          "add_apart": "Lägg till separat (nya entiteter; den ursprungliga integrationen lämnas orörd)"
+        }
+      },
+      "adopt_precondition": {
+        "title": "Inaktivera först den ursprungliga integrationen",
+        "description": "Home Assistant flyttar inte en entitet som används. Inaktivera själv posten {name} i den ursprungliga integrationen:\n\n1. Inställningar › Enheter och tjänster › ESPSomfy RTS\n2. Menyn ⋮ för {name} › Inaktivera\n\nKom sedan tillbaka hit och skicka. Att inaktivera raderar ingenting: entiteter och historik finns kvar tills du godkänner."
+      },
+      "adopt_summary": {
+        "title": "Övertagande av {name}",
+        "description": "Det här kommer att hända. Inget har ändrats ännu.\n\n**Övertagna entiteter: {count}** ({domains}), med visat namn, historik och område.\n\n**Automationer och skript att rätta efteråt:**\n{calls}\n\nÅtgärdsdomänen ändras: `espsomfy_rts.` blir `espsomfy_rts_enhanced.` (samma åtgärdsnamn). Dessa automationer ändras inte; listan finns kvar under Reparationer.\n\n**Utan motsvarighet här:**\n{orphans}",
+        "data": {
+          "adopt_drop_orphans": "Ta också bort entiteterna utan motsvarighet",
+          "approve": "Jag godkänner övertagandet"
+        },
+        "data_description": {
+          "adopt_drop_orphans": "Annars stannar de i den ursprungliga integrationen, otillgängliga.",
+          "approve": "Entiteterna flyttas till ESPSomfy-RTS Enhanced. Den ursprungliga integrationen förblir installerad utan entiteter: du tar bort den själv."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "ESPSomfy-RTS",
+        "description": "Enheter, grupper, scener, scheman och säkerhetskopior redigeras i panelen ESPSomfy RTS. Den öppnas med knappen högst upp på integrationssidan, bredvid ”Lägg till hubb”, eller från sidofältet om du har lagt till dess post där.",
+        "data": {
+          "dev_channel": "Utvecklarkanal"
+        },
+        "data_description": {
+          "dev_channel": "Firmwareuppdateringar kan även visa den senaste utvecklingsversionen, som publiceras vid varje ändring. Avsedd för test: en sådan version kan vara instabil."
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "reboot": {
+        "name": "Starta om"
+      },
+      "backup": {
+        "name": "Säkerhetskopiera"
+      },
+      "download_backup": {
+        "name": "Ladda ner säkerhetskopia"
+      }
+    },
+    "update": {
+      "firmware": {
+        "name": "ESP32-firmware"
+      }
+    },
+    "binary_sensor": {
+      "sun_sensor": {
+        "name": "Solljus"
+      },
+      "wind_sensor": {
+        "name": "Vind"
+      }
+    },
+    "sensor": {
+      "remote_rssi": {
+        "name": "Sändare {index}"
+      },
+      "schedule_next_time": {
+        "name": "{name} ({time}) nästa körning"
+      },
+      "host_name": {
+        "name": "Värdnamn"
+      },
+      "chip_model": {
+        "name": "Chiptyp"
+      },
+      "hardware_profile": {
+        "name": "Hårdvaruprofil"
+      },
+      "reset_reason": {
+        "name": "Senaste omstart",
+        "state": {
+          "poweron": "Strömavbrott",
+          "ext": "Återställningsknapp",
+          "sw": "Begärd omstart (gränssnitt eller uppdatering)",
+          "panic": "Internt fel",
+          "int_wdt": "Säkerhetsomstart (avbrott)",
+          "task_wdt": "Säkerhetsomstart (uppgift som hängt sig)",
+          "wdt": "Säkerhetsomstart",
+          "deepsleep": "Uppvaknande ur viloläge",
+          "brownout": "För låg matningsspänning",
+          "sdio": "SDIO-återställning",
+          "prevent_time": "Förebyggande omstart (fast tid)",
+          "prevent_heap": "Förebyggande omstart (lite minne)",
+          "unknown": "Okänd orsak"
+        }
+      },
+      "boot_time": {
+        "name": "Startad"
+      },
+      "net_connected_since": {
+        "name": "Nätverket anslutet sedan"
+      },
+      "conn_type": {
+        "name": "Anslutning"
+      },
+      "wifi_sensor": {
+        "name": "Wi-Fi-signalstyrka"
+      },
+      "wifi_ssid": {
+        "name": "Wi-Fi-SSID"
+      },
+      "wifi_channel": {
+        "name": "Wi-Fi-kanal"
+      },
+      "eth_speed": {
+        "name": "Anslutningshastighet"
+      },
+      "eth_full_duplex": {
+        "name": "Full duplex"
+      },
+      "free_memory": {
+        "name": "Ledigt minne"
+      },
+      "max_memory": {
+        "name": "Största lediga block"
+      },
+      "min_memory": {
+        "name": "Minsta minne"
+      },
+      "ip_addresss": {
+        "name": "IP-adress"
+      },
+      "schedule_last_run": {
+        "name": "{name} ({time}) senaste körning"
+      },
+      "last_backup": {
+        "name": "Senaste säkerhetskopia"
+      }
+    },
+    "switch": {
+      "sun_mode_switch": {
+        "name": "Solsensor"
+      },
+      "dry_contact_switch": {
+        "name": "Potentialfri kontakt"
+      },
+      "schedule_enabled": {
+        "name": "{name} ({time})"
+      }
+    },
+    "event": {
+      "listener": {
+        "state_attributes": {
+          "event_type": {
+            "name": "Trycktyp",
+            "state": {
+              "up": "Upp",
+              "down": "Ned",
+              "my": "My",
+              "my_up": "My + Upp",
+              "my_down": "My + Ned",
+              "up_down": "Upp + Ned",
+              "my_up_down": "My + Upp + Ned",
+              "prog": "Prog",
+              "sun_flag": "Sol på",
+              "flag": "Sol av",
+              "step_up": "Stegvis upp",
+              "step_down": "Stegvis ned",
+              "toggle": "Växla",
+              "favorite": "Favorit",
+              "stop": "Stopp"
+            }
+          }
+        }
+      }
+    },
+    "cover": {
+      "home": {
+        "name": "Hela huset"
+      }
+    }
+  },
+  "services": {
+    "open_shade": {
+      "name": "Öppna enhet",
+      "description": "Öppnar enheten helt"
+    },
+    "close_shade": {
+      "name": "Stäng enhet",
+      "description": "Stänger enheten helt"
+    },
+    "stop_shade": {
+      "name": "Stoppa enhet",
+      "description": "Stoppar enheten i dess nuvarande position"
+    },
+    "set_shade_position": {
+      "name": "Ange position",
+      "description": "Anger enhetens öppningsposition i procent",
+      "fields": {
+        "position": {
+          "name": "Position",
+          "description": "Enhetens målposition"
+        }
+      }
+    },
+    "tilt_open": {
+      "name": "Öppna lameller",
+      "description": "Vrider lamellerna till öppet läge"
+    },
+    "tilt_close": {
+      "name": "Stäng lameller",
+      "description": "Vrider lamellerna till stängt läge"
+    },
+    "set_tilt_position": {
+      "name": "Ange lutning",
+      "description": "Anger lamellernas lutning i procent",
+      "fields": {
+        "tilt_position": {
+          "name": "Lutning",
+          "description": "Lamellernas mållutning"
+        }
+      }
+    },
+    "set_current_position": {
+      "name": "Tvinga nuvarande position",
+      "description": "Anger nuvarande position i HA utan att köra motorn",
+      "fields": {
+        "position": {
+          "name": "Position",
+          "description": "Positionsvärdet som ska sparas"
+        }
+      }
+    },
+    "set_current_tilt_position": {
+      "name": "Tvinga nuvarande lutning",
+      "description": "Anger nuvarande lutning i HA utan att köra motorn",
+      "fields": {
+        "tilt_position": {
+          "name": "Lutning",
+          "description": "Lutningsvärdet som ska sparas"
+        }
+      }
+    },
+    "set_sunny": {
+      "name": "Ange solstatus",
+      "description": "Skickar ett kommando till motorn om huruvida det är soligt eller inte",
+      "fields": {
+        "sunny": {
+          "name": "Soligt",
+          "description": "Markera om det är soligt"
+        }
+      }
+    },
+    "set_windy": {
+      "name": "Ange vindstatus",
+      "description": "Skickar ett kommando till motorn om huruvida det blåser eller inte",
+      "fields": {
+        "windy": {
+          "name": "Blåsigt",
+          "description": "Markera om det blåser"
+        }
+      }
+    },
+    "send_command": {
+      "name": "Skicka RTS-kommando",
+      "description": "Skickar valfritt råkommando med RTS-protokollet",
+      "fields": {
+        "command": {
+          "name": "Kommando",
+          "description": "RTS-kommandot som ska skickas"
+        },
+        "repeat": {
+          "name": "Upprepa",
+          "description": "Antal gånger kommandot upprepas"
+        }
+      }
+    },
+    "send_step_command": {
+      "name": "Skicka stegkommando",
+      "description": "Skickar ett kommando för stegvis rörelse",
+      "fields": {
+        "direction": {
+          "name": "Riktning",
+          "description": "Stegets riktning (Upp / Ned)"
+        },
+        "step_size": {
+          "name": "Stegstorlek",
+          "description": "Stegets storlek (högst 127)"
+        },
+        "repeat": {
+          "name": "Upprepa",
+          "description": "Antal gånger kommandot upprepas"
+        }
+      }
+    },
+    "reboot": {
+      "name": "Starta om",
+      "description": "Startar om ESPSomfy-RTS-styrenheten"
+    },
+    "backup": {
+      "name": "Säkerhetskopiera",
+      "description": "Säkerhetskopierar ESPSomfy-RTS-styrenhetens konfiguration"
+    },
+    "set_my_position": {
+      "name": "Ange My-position",
+      "description": "För enheten till den här positionen och sparar den sedan som favorit, som ett långt tryck på My. Samma värde som den nuvarande tar bort den igen.",
+      "fields": {
+        "position": {
+          "name": "Favoritposition",
+          "description": "Enhetens favoritposition"
+        },
+        "tilt_position": {
+          "name": "Favoritlutning",
+          "description": "Lamellernas favoritlutning"
+        },
+        "learn": {
+          "name": "Redan inlärd av motorn",
+          "description": "Motorn känner redan till den här positionen och enheten står där: registrera den utan att skicka något"
+        }
+      }
+    },
+    "delete_backups": {
+      "name": "Ta bort säkerhetskopior",
+      "description": "Tar bort styrenhetens säkerhetskopior som sparats i Home Assistant. Själva styrenheten påverkas inte.",
+      "fields": {
+        "keep": {
+          "name": "Behåll",
+          "description": "Antal senaste säkerhetskopior som ska behållas. 0 tar bort alla."
+        }
+      }
+    },
+    "create_schedule": {
+      "name": "Skapa ett schema",
+      "description": "Skapar ett schema på styrenheten för den här enheten eller gruppen. Det körs på själva styrenheten, Home Assistant behöver inte vara igång.",
+      "fields": {
+        "days": {
+          "name": "Dagar",
+          "description": "Dagar då schemat körs."
+        },
+        "time_ref": {
+          "name": "Tidsreferens",
+          "description": "Ett fast klockslag, soluppgång eller solnedgång."
+        },
+        "time": {
+          "name": "Tid",
+          "description": "Krävs för ett fast klockslag."
+        },
+        "offset": {
+          "name": "Förskjutning",
+          "description": "Minuter före (negativt) eller efter soluppgång eller solnedgång."
+        },
+        "action": {
+          "name": "Åtgärd",
+          "description": "Vad schemat gör."
+        },
+        "position": {
+          "name": "Position",
+          "description": "Position att nå, 100 = öppen."
+        },
+        "tilt_position": {
+          "name": "Lutning",
+          "description": "Lutning att nå, 100 = öppen."
+        },
+        "name": {
+          "name": "Namn",
+          "description": "Enhetens namn som standard."
+        },
+        "enabled": {
+          "name": "Aktiverat",
+          "description": "Skapa det som aktivt."
+        }
+      }
+    },
+    "create_scene_schedule": {
+      "name": "Skapa ett schema för en scen",
+      "description": "Skapar ett schema på styrenheten som kör den här scenen. Det körs på själva styrenheten, Home Assistant behöver inte vara igång.",
+      "fields": {
+        "days": {
+          "name": "Dagar",
+          "description": "Dagar då schemat körs."
+        },
+        "time_ref": {
+          "name": "Tidsreferens",
+          "description": "Ett fast klockslag, soluppgång eller solnedgång."
+        },
+        "time": {
+          "name": "Tid",
+          "description": "Krävs för ett fast klockslag."
+        },
+        "offset": {
+          "name": "Förskjutning",
+          "description": "Minuter före (negativt) eller efter soluppgång eller solnedgång."
+        },
+        "name": {
+          "name": "Namn",
+          "description": "Scenens namn som standard."
+        },
+        "enabled": {
+          "name": "Aktiverat",
+          "description": "Skapa det som aktivt."
+        }
+      }
+    },
+    "delete_schedule": {
+      "name": "Ta bort schema",
+      "description": "Tar bort schemat från styrenheten. Välj schemats brytare som mål."
+    }
+  },
+  "exceptions": {
+    "schedule_time_sunrise": {
+      "message": "Soluppgång"
+    },
+    "schedule_time_sunset": {
+      "message": "Solnedgång"
+    },
+    "release_notes_firmware_banner": {
+      "message": "> **Obs:** Detta uppdaterar firmwaren på ditt ESP32-styrkort — ett separat projekt från Home Assistant-integrationen *ESPSomfy-RTS-enhanced* som du installerade via HACS. Deras versionsnummer är oberoende av varandra."
+    },
+    "release_notes_no_description": {
+      "message": "Ingen beskrivning tillgänglig."
+    },
+    "release_notes_fetch_error_status": {
+      "message": "Det gick inte att läsa in versionsinformationen (GitHub-kod: {status})"
+    },
+    "release_notes_fetch_error_exception": {
+      "message": "Fel vid hämtning av versionsinformationen."
+    },
+    "ota_no_image": {
+      "message": "Ingen {version}-avbildning för styrenheten {board} (partitionslayout {layout})"
+    },
+    "ota_download_http": {
+      "message": "Nedladdningen av firmware misslyckades: HTTP {status}"
+    },
+    "ota_download_truncated": {
+      "message": "Nedladdningen av firmware avbröts i förtid: {received}/{expected} byte"
+    },
+    "ota_download_checksum": {
+      "message": "Den nedladdade firmwaren stämmer inte med sin publicerade kontrollsumma"
+    },
+    "ota_device_unreachable": {
+      "message": "Styrenheten går inte att nå på {host}"
+    },
+    "ota_upload_interrupted": {
+      "message": "Uppladdningen av firmware till {host} avbröts: {error}"
+    },
+    "ota_device_refused": {
+      "message": "Styrenheten avvisade firmwaren (HTTP {status}): {desc}"
+    },
+    "ota_install_mode_missing": {
+      "message": "Reservfirmwaren saknas på styrenheten på {host}: installera om den med knappen Installera om på rutan Utrymme för firmware"
+    },
+    "ota_install_mode_timeout": {
+      "message": "Styrenheten på {host} svarade inte i reservfirmwaren; den återgår själv till sin huvudfirmware efter 10 minuter"
+    },
+    "ota_no_answer": {
+      "message": "Styrenheten svarade inte inom 3 minuter efter uppdateringen; kontrollera den på {host}"
+    },
+    "ota_rolled_back": {
+      "message": "Styrenheten startade om med {running} i stället för {version} (återställd?)"
+    },
+    "ota_backup_failed": {
+      "message": "Säkerhetskopieringen av konfigurationen misslyckades, uppdateringen avbröts"
+    },
+    "ota_no_version": {
+      "message": "Ingen firmwareversion att installera"
+    },
+    "ota_failed": {
+      "message": "Firmwareuppdateringen misslyckades: {error}"
+    },
+    "device_unreachable": {
+      "message": "Styrenheten går inte att nå på {host}"
+    },
+    "command_failed": {
+      "message": "Styrenheten avvisade {command} (HTTP {status}): {error}"
+    },
+    "command_unauthorized": {
+      "message": "Styrenheten avvisade {command}: ange PIN-koden eller lösenordet igen i integrationen"
+    },
+    "backup_failed": {
+      "message": "Säkerhetskopieringen av konfigurationen för {host} misslyckades"
+    },
+    "not_supported_for_group": {
+      "message": "Den här åtgärden gäller inte för en grupp"
+    },
+    "backup_delete_failed": {
+      "message": "Det gick inte att ta bort säkerhetskopiorna: {error}"
+    },
+    "backup_download_title": {
+      "message": "Säkerhetskopia av {device}"
+    },
+    "backup_download_message": {
+      "message": "Nedladdning: {link}. Länken är giltig i {minutes} minuter; filen återställs från styrenhetens eget gränssnitt."
+    },
+    "schedule_needs_time": {
+      "message": "Ett schema med fast klockslag behöver en tid."
+    },
+    "schedule_needs_position": {
+      "message": "Att gå till en position kräver en position."
+    },
+    "schedule_needs_tilt": {
+      "message": "Endast lutning kräver en lutning."
+    },
+    "schedule_mixed_group": {
+      "message": "Den här gruppen blandar omvända och vanliga medlemmar: styrenheten skulle skicka samma värde till dem. Skapa ett schema per enhet."
+    },
+    "schedules_unsupported": {
+      "message": "Den här firmwaren kan inte hantera scheman från Home Assistant."
+    },
+    "my_learn_unsupported": {
+      "message": "Den här firmwaren flyttar enheten för att spara dess My-position: kör åtgärden igen utan ”Redan inlärd av motorn”."
+    },
+    "not_a_schedule": {
+      "message": "{entity_id} är inte ett schema."
+    },
+    "schedule_needs_target": {
+      "message": "Välj en enhet eller en grupp."
+    },
+    "schedule_needs_days": {
+      "message": "Välj minst en dag."
+    },
+    "name_too_long": {
+      "message": "Styrenheten sparar högst {max} tecken; en bokstav som å, ä eller ö räknas som två."
+    },
+    "registry_sync_title": {
+      "message": "ESPSomfy-RTS"
+    },
+    "registry_not_sent": {
+      "message": "Styrenheten tog inte emot ändringen av ”{name}”: den gick inte att nå eller avvisade den. Ändringen finns bara kvar i Home Assistant."
+    },
+    "adopt_origin_active": {
+      "message": "Posten {name} i den ursprungliga integrationen är aktiv igen: inaktivera den för att slutföra övertagandet."
+    },
+    "ota_v3_usb": {
+      "message": "Version {version} kan inte installeras från v2 via en onlineuppdatering: installera den via USB-kabel med webbinstallationsprogrammet ({installer})."
+    }
+  },
+  "selector": {
+    "schedule_days": {
+      "options": {
+        "mon": "Måndag",
+        "tue": "Tisdag",
+        "wed": "Onsdag",
+        "thu": "Torsdag",
+        "fri": "Fredag",
+        "sat": "Lördag",
+        "sun": "Söndag"
+      }
+    },
+    "schedule_time_ref": {
+      "options": {
+        "clock": "Fast klockslag",
+        "sunrise": "Soluppgång",
+        "sunset": "Solnedgång"
+      }
+    },
+    "schedule_action": {
+      "options": {
+        "position": "Gå till en position",
+        "my": "Gå till favoritpositionen (My)",
+        "tilt_only": "Endast lutning"
+      }
+    }
+  },
+  "issues": {
+    "finish_adoption": {
+      "title": "Slutför övertagandet av {name}",
+      "description": "Entiteterna från {name} har tagits över. Kvar att göra:\n\n1. Rätta dessa automationer och skript: ersätt `espsomfy_rts.` med `espsomfy_rts_enhanced.` (samma åtgärdsnamn) och välj enhetsåtgärderna igen.\n{calls}\n2. Ta bort den ursprungliga, nu tomma posten: Inställningar › Enheter och tjänster › ESPSomfy RTS › ⋮ › Ta bort.\n3. Avinstallera den ursprungliga integrationen i HACS, annars föreslår den kortet igen.\n\nMeddelandet försvinner av sig självt när allt är klart."
+    },
+    "origin_firmware": {
+      "title": "{name} kör den ursprungliga firmwaren {version}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name} kör den ursprungliga firmwaren {version}",
+            "description": "Den här enheten kan inte få de aktuella versionerna via en onlineuppdatering: den kontrollerar bara det ursprungliga förrådet. Bytet kräver en fullständig installation via USB, som **raderar dess minne** (se [installationsguiden]({guide})).\n\nSpara en säkerhetskopia först: den innehåller dina enheter, deras fjärrkontroller och de **rullande koderna**, utan vilka motorerna inte längre skulle svara.\n\nIntegrationen fortsätter att fungera med {version}; det är ingen brådska. Skicka sparar en säkerhetskopia i Home Assistant."
+          }
+        },
+        "error": {
+          "backup_failed": "Säkerhetskopieringen misslyckades: enheten svarade inte eller vägrade."
+        },
+        "abort": {
+          "backup_done": "Säkerhetskopian sparades i Home Assistant.\n\nLadda ner den: {link} (länken gäller i {minutes} minuter).\n\nFölj sedan [installationsguiden]({guide}): säkerhetskopia (klart), flasha, återställ. Kontrollera radions stift efter återställningen: en säkerhetskopia från före v2.5.0 återställer dem inte korrekt.",
+          "device_unavailable": "Enheten är inte inläst i Home Assistant just nu. Försök igen när den går att nå."
+        }
+      }
+    },
+    "v3_usb_required": {
+      "title": "{name}: v3 installeras via USB",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name}: v3 installeras via USB",
+            "description": "Version {latest} finns tillgänglig men kan inte installeras från {version} via en onlineuppdatering: dess partitionstabell är annorlunda. Bytet görs via USB-kabel med [webbinstallationsprogrammet]({installer}) (se [migreringsguiden]({guide})).\n\nSpara en säkerhetskopia först: den innehåller dina enheter, deras fjärrkontroller och de **rullande koderna**, utan vilka motorerna inte längre skulle svara.\n\nIntegrationen fortsätter att fungera med {version}; det är ingen brådska. Skicka sparar en säkerhetskopia i Home Assistant."
+          }
+        },
+        "error": {
+          "backup_failed": "Säkerhetskopieringen misslyckades: enheten svarade inte eller vägrade."
+        },
+        "abort": {
+          "backup_done": "Säkerhetskopian sparades i Home Assistant.\n\nLadda ner den: {link} (länken gäller i {minutes} minuter).\n\nÖppna sedan [webbinstallationsprogrammet]({installer}): flasha v3 via USB-kabeln och återställ sedan den här säkerhetskopian (se [migreringsguiden]({guide})).",
+          "device_unavailable": "Enheten är inte inläst i Home Assistant just nu. Försök igen när den går att nå."
+        }
+      }
+    }
+  }
+}

@@ -1,81 +1,169 @@
-<div align="center">
+<p align="center">
+  <img src="images/banner.png" alt="ESPSomfy-RTS Enhanced — intégration Home Assistant" width="100%">
+</p>
 
-[![GitHub Release](https://img.shields.io/github/release/xkain/ESPSomfy-RTS-enhanced.svg?style=for-the-badge)](https://github.com/xkain/ESPSomfy-RTS-enhanced/releases) [![GitHub Activity](https://img.shields.io/github/last-commit/xkain/ESPSomfy-RTS-enhanced/main?style=for-the-badge)](https://github.com/xkain/ESPSomfy-RTS-enhanced/commits/main) [![hacs_badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg?style=for-the-badge)](https://github.com/hacs/default)
-<br />
-[![License](https://img.shields.io/github/license/xkain/ESPSomfy-RTS-enhanced.svg?style=for-the-badge)](LICENSE) [![Project Maintenance](https://img.shields.io/badge/maintainer-xkain-blue.svg?style=for-the-badge)](https://github.com/xkain) [![GitHub stars](https://img.shields.io/github/stars/xkain/ESPSomfy-RTS-enhanced?style=for-the-badge&logo=github&color=blue)](https://github.com/xkain/ESPSomfy-RTS-enhanced/stargazers)
+<!-- ha-marketplace:exclude-start -->
+<p align="center">
+  <a href="https://github.com/xkain/ESPSomfy-RTS-enhanced/releases"><img src="https://img.shields.io/github/release/xkain/ESPSomfy-RTS-enhanced.svg?style=for-the-badge" alt="GitHub Release"></a>
+  <a href="https://github.com/xkain/ESPSomfy-RTS-enhanced/commits/main"><img src="https://img.shields.io/github/last-commit/xkain/ESPSomfy-RTS-enhanced?style=for-the-badge" alt="GitHub Activity"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/xkain/ESPSomfy-RTS-enhanced.svg?style=for-the-badge" alt="Licence"></a>
+  <a href="https://github.com/xkain"><img src="https://img.shields.io/badge/maintainer-xkain-blue.svg?style=for-the-badge" alt="Maintenance du projet"></a>
+  <a href="https://github.com/xkain/ESPSomfy-RTS-enhanced/stargazers"><img src="https://img.shields.io/github/stars/xkain/ESPSomfy-RTS-enhanced?style=for-the-badge&logo=github&color=blue" alt="Étoiles GitHub"></a>
+</p>
 
-<br />
+<p align="center">
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=xkain&repository=ESPSomfy-RTS-enhanced&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Ouvrir ce dépôt dans le Marketplace de votre Home Assistant"></a>
+</p>
+<!-- ha-marketplace:exclude-end -->
 
-<img src="https://github.com/xkain/ESPSomfy-RTS/blob/main/images/banniereESPSomfy-RTS-enhanced.png" alt="ESPSomfy-RTS-HA Banner" width="100%">
+<p align="center">
+  <a href="https://xkain.github.io/ESPSomfy-RTS/guide/home-assistant/"><b>Documentation 🇫🇷</b></a> ·
+  <a href="https://github.com/xkain/ESPSomfy-RTS"><b>Firmware ESPSomfy-RTS</b></a> ·
+  <a href="README.md"><b>🇬🇧 English version</b></a>
+</p>
 
-<br />
-<br />
+**Vos équipements Somfy RTS dans Home Assistant, à jour même quand on appuie sur une télécommande.** ESPSomfy-RTS Enhanced relie Home Assistant à un appareil [ESPSomfy-RTS](https://github.com/xkain/ESPSomfy-RTS) : vos équipements, vos groupes, vos scènes et vos plannings y apparaissent tout seuls, avec leur position. **Tout reste chez vous** : les commandes partent vers l'appareil sur votre réseau local, et l'appareil renvoie aussitôt chaque changement d'état, sans compte, sans cloud ni interrogation périodique.
 
-<a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=xkain&repository=ESPSomfy-RTS-enhanced">
-  <img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.">
-</a>
+<p align="center">
+  <img src="images/showcase-light-fr.webp#gh-light-mode-only" alt="L'intégration dans Home Assistant sur ordinateur et sur téléphone : page de l'intégration, fiche de l'appareil et d'un équipement, panneau ESPSomfy RTS, scènes, plannings, sauvegardes" width="100%">
+  <img src="images/showcase-dark-fr.webp#gh-dark-mode-only" alt="L'intégration dans Home Assistant sur ordinateur et sur téléphone : page de l'intégration, fiche de l'appareil et d'un équipement, panneau ESPSomfy RTS, scènes, plannings, sauvegardes" width="100%">
+  <br>
+  <sub>Huit vues de l'intégration, sur ordinateur et sur téléphone. <a href="https://xkain.github.io/ESPSomfy-RTS/guide/home-assistant/">Tout le détail dans la documentation →</a></sub>
+</p>
 
-<br />
-<br />
-
-Une intégration Home Assistant personnalisée (Fork) permettant de contrôler et de suivre précisément vos volets roulants, stores, porte de garage, portail et autres équipements utilisant le protocole RTS 433 MHz.
-
-### [Explorer la documentation »](https://github.com/xkain/ESPSomfy-RTS-enhanced/wiki)
-
-**[Signaler un Bug](https://github.com/xkain/ESPSomfy-RTS-enhanced/issues) · [Request Feature](https://github.com/xkain/ESPSomfy-RTS-enhanced/pulls)**
-
-</div>
-
-<br />
-
-## Présentation
-
-**ESPSomfy-RTS-HA-enhanced** vous permet de piloter tous vos équipements dans Home Assistant et de définir précisément leur position. L'intégration s'appuie sur un microcontrôleur ESP32 couplé à un module émetteur-récepteur CC1101 piloté par le firmware [ESPSomfy-RTS](https://github.com/xkain/ESPSomfy-RTS).
-
-## Prérequis
-
-Cette intégration nécessite une passerelle matérielle basée sur un **ESP32** et un **CC1101**. 
-Pour assembler et configurer ce matériel, veuillez vous référer au [wiki](https://github.com/xkain/ESPSomfy-RTS/wiki) du firmware **ESPSomfy-RTS**. Le protocole radio doit être configuré pour vos équipements avant d'utiliser cette intégration.
-
----
-
-## Installation
-
-### Méthode 1 : Via HACS (Recommandée)
-Cette intégration est disponible directement dans le dépôt par défaut de HACS ✅
-
-1. Cliquez sur le badge **"Open your Home Assistant instance..."** ci-dessus,
-   ou allez dans **HACS** → **Intégrations** → **Explorer & télécharger des dépôts**.
-2. Recherchez **"ESPSomfy-RTS Enhanced"**.
-3. Cliquez sur **Télécharger**, puis redémarrez Home Assistant.
-
-### Méthode 2 : Installation Manuelle
-Copiez simplement le contenu du dossier `custom_components/espsomfy_rts_enhanced/` et collez-le dans le répertoire `config/custom_components/espsomfy_rts_enhanced/` de votre instance Home Assistant et Redémarrez
-
----
-
-## Migration depuis l'intégration d'origine (`ESPSomfy-RTS-HA`)
-
-Si vous utilisez déjà l'intégration originale de **rstrouse**, le passage vers **ESPSomfy-RTS Enhanced** se fait **sans aucune perte de données, d'historique ou d'automatisations**. Vos appareils conservent leurs identifiants uniques dans Home Assistant.
-
-### Procédure de migration rapide :
-1. **Par précaution :** Notez ou faites une capture d'écran du nom de vos entités actuelles.
-2. Supprimez l'ancienne intégration `ESPSomfy-RTS-HA` depuis **HACS** (ou supprimez le dossier `custom_components/espsomfy_rts`).
-3. Redémarrez Home Assistant.
-4. Installez **ESPSomfy-RTS Enhanced** via HACS.
-5. Redémarrez à nouveau Home Assistant.
-6. Renommez si besoin vos entités à l'identique pour que tous vos tableaux de bord, automatisations et scripts fonctionnent à nouveau.
-
-### Configuration initiale
-Une fois installée et Home Assistant redémarré, l'intégration **détectera automatiquement** vos modules radio présents sur le réseau local. Rendez-vous simplement dans **Paramètres** → **Appareils et services** : votre équipement ESPSomfy-RTS y apparaîtra prêt à être configuré.
-
----
+> [!IMPORTANT]
+> **Ce qu'il vous faut**
+>
+> - Un **appareil ESPSomfy-RTS** en service sur votre réseau, dont les équipements sont déjà appairés à leurs moteurs. Pour le fabriquer et l'installer, voir le [firmware ESPSomfy-RTS](https://github.com/xkain/ESPSomfy-RTS).
+> - **Home Assistant 2026.8** ou plus récent. L'installation depuis le Marketplace intégré demande la **2026.11** ; avant, passez par HACS.
 
 ## Fonctionnalités
 
-* **Contrôle total** : Ouvrez, fermez et définissez des positions intermédiaires (pourcentage) directement depuis Home Assistant.
-* **Synchronisation d'état** : L'intégration suit en temps réel la position réelle du volet, même si celui-ci est actionné par une télécommande physique Somfy Telis ou via l'interface web de l'ESP32.
-* **Mises à jour simplifiées** : Vous recevez une notification dès qu'une nouvelle version de l'intégration est disponible. De plus, depuis la v2.2.1 du firmware ESPSomfy RTS, une entité `update` dédiée vous permet de mettre à jour le micrologiciel de vos ESP32 directement depuis l'interface de Home Assistant.
-* **Automatisations** : Tous les volets sont exposés comme des entités `cover` classiques, prêtes à être intégrées à vos tableaux de bord et à vos automatisations via les services natifs.
+- **Tous vos équipements, sans rien saisir** : chaque équipement et chaque groupe devient une entité `cover`, avec sa position, l'inclinaison de ses lames et sa position favorite (My).
+- **Toute la maison d'un geste** : une entité commande d'un seul ordre les stores, rideaux et volets roulants de l'appareil.
+- **Un état toujours juste** : un mouvement lancé depuis une télécommande physique, un planning ou l'interface de l'appareil se voit aussitôt dans Home Assistant.
+- **Les scènes de l'appareil** : chacune devient une scène Home Assistant, que l'appareil déroule lui-même.
+- **Les plannings, pilotés d'ici** : activez, créez ou supprimez les plannings de l'appareil, y compris ceux qui lancent une scène ; leur prochaine et leur dernière exécution sont des capteurs.
+- **Une télécommande en trop devient un bouton** : déclarez-la en **déclencheur** sur l'appareil, et chaque appui devient un événement Home Assistant, prêt à lancer une automatisation.
+- **Votre station météo comme capteur Somfy** : Home Assistant peut annoncer le soleil et le vent à vos moteurs, comme le ferait un capteur Somfy.
+- **Un panneau dédié** : sans ouvrir l'interface de l'appareil, renommez un équipement, changez-le de pièce, réglez ses temps de course et d'inclinaison, inversez ses commandes ou sa position ; renommez vos groupes ou changez-les de pièce, planifiez et sauvegardez.
+- **Des sauvegardes sans y penser** : à la demande ou les jours de votre choix, les cinq dernières gardées, et une copie fraîche glissée dans chaque sauvegarde de Home Assistant.
+- **Le firmware à jour depuis Home Assistant** : l'appareil se met à jour comme n'importe quel appareil, notes de version comprises.
+- **Trouvé tout seul** : l'appareil est découvert sur le réseau ; sur un autre réseau (VLAN), ajoutez-le par son adresse IP.
+- **Protégé ? Pas de souci** : l'intégration se connecte avec le PIN ou le mot de passe de l'appareil, et vous le redemande s'il change.
+- **Venu de l'intégration d'origine ?** Une reprise guidée garde vos entités, leur historique et leurs noms.
+- **Dans votre langue** : l'intégration et son panneau parlent les quatorze langues du firmware : allemand, anglais, danois, espagnol, français, hongrois, italien, néerlandais, polonais, portugais, suédois, tchèque, turc et ukrainien.
 
-<img width="1006" height="470" alt="Capture d&#39;écran_20260527_113106" src="https://github.com/user-attachments/assets/46870a36-816e-406b-bb55-51aa91e7f178" />
+## Fonctionnalités détaillées
+
+> [!TIP]
+> <details>
+> <summary><b>Dérouler le détail technique</b></summary>
+>
+> #### Ce que l'intégration crée
+>
+> | Appareil Home Assistant | Ce qu'il porte |
+> | --- | --- |
+> | **L'appareil ESPSomfy-RTS** | entité **Toute la maison**, scènes, boutons `Redémarrer`, `Sauvegarder` et `Télécharger la sauvegarde`, mise à jour du firmware, capteurs de diagnostic, dernière sauvegarde |
+> | **Un équipement** | son entité `cover` (ou son interrupteur de contact sec), ses capteurs **Ensoleillement** et **Vent**, l'interrupteur **Capteur solaire**, la force du signal de ses télécommandes liées, ses plannings |
+> | **Un groupe** | son entité `cover`, ses capteurs soleil et vent, ses plannings |
+> | **Un déclencheur** (télécommande déclarée sur l'appareil) | une entité `event`, avec la touche appuyée et la force du signal reçu |
+>
+> Les zones suivent les pièces : à sa création, un équipement reçoit la zone qui porte le nom de sa pièce, et une zone changée dans Home Assistant le range dans la pièce du même nom sur l'appareil. Un renommage fait sur l'appareil est suivi ; un ajout ou une suppression recharge l'intégration d'elle-même.
+>
+> #### Actions
+>
+> Toutes s'appellent `espsomfy_rts_enhanced.<action>`.
+>
+> | Domaine | Actions |
+> | --- | --- |
+> | **Mouvement** | `open_shade`, `close_shade`, `stop_shade`, `set_shade_position`, `tilt_open`, `tilt_close`, `set_tilt_position` |
+> | **Position calculée** | `set_current_position`, `set_current_tilt_position` : recaler l'affichage après une manœuvre non captée, sans rien émettre |
+> | **Radio** | `send_command`, `send_step_command`, `set_my_position` |
+> | **Capteurs Somfy** | `set_sunny`, `set_windy` |
+> | **Plannings** | `create_schedule`, `create_scene_schedule`, `delete_schedule` |
+> | **Appareil** | `reboot`, `backup`, `delete_backups` |
+>
+> #### Le panneau ESPSomfy RTS
+>
+> Six onglets : **Équipements**, **Groupes**, **Scènes**, **Plannings**, **Sauvegardes** et **Appareil**. Il s'ouvre depuis l'icône de l'appareil dans **Paramètres › Appareils et services** ; un interrupteur de l'onglet Appareil l'ajoute à la barre latérale. Réservé aux administrateurs. Ses cartes montrent l'état et les réglages ; un clic sur un nom ouvre la fenêtre de commande de Home Assistant.
+>
+> - **Équipements** : nom, pièce, temps de montée et de descente, temps d'inclinaison, inversion des commandes et inversion de la position.
+> - **Groupes** : nom et pièce. Les membres se lient dans l'interface de l'appareil, qui les appaire au groupe.
+>
+> #### Sauvegardes et mises à jour
+>
+> - Une sauvegarde est un fichier rangé dans la configuration de Home Assistant ; les cinq plus récentes sont gardées.
+> - Avant chaque sauvegarde de Home Assistant, chaque appareil sauvegarde sa configuration. Un appareil occupé, hors ligne ou en mouvement est passé, et la sauvegarde de Home Assistant se termine quand même.
+> - La mise à jour du firmware passe par l'entité `update` de l'appareil. Un **canal développeur**, dans les options, propose aussi la dernière version de développement.
+>
+> #### Diagnostics et réparations
+>
+> - Capteurs de l'appareil : réseau, Wi-Fi ou Ethernet, mémoire, cause et heure du dernier redémarrage. La cause est traduite : coupure de courant, plantage, redémarrage de sécurité, ou redémarrage préventif de l'appareil.
+> - Les diagnostics se téléchargent depuis la page de l'appareil, à joindre à un signalement.
+> - Deux **réparations** guidées : finir la reprise de l'intégration d'origine, et sortir un appareil du firmware d'origine (avant la 2.5.0) après en avoir sauvegardé la configuration.
+>
+> #### Fonctionnement
+>
+> Les commandes partent vers l'appareil en HTTP ; l'état revient par une connexion WebSocket que l'appareil garde ouverte. Seules les mises à jour du firmware et leurs notes de version demandent un accès à Internet.
+>
+> </details>
+
+## Ce que vous pouvez en faire
+
+L'appareil sait déjà ouvrir et fermer à heure fixe ou au soleil. Home Assistant apporte ce qu'il ne voit pas seul :
+
+- **Garder la fraîcheur** : au-delà de 26 °C dans le salon, et quand le soleil donne sur la façade sud, baisser les stores de cette façade à 30 %.
+- **Protéger les stores bannes** : quand la station météo annonce des rafales, `set_windy` les fait remonter, comme un capteur de vent Somfy.
+- **Dégager les issues** : quand un détecteur de fumée se déclenche, tout ouvrir avec l'entité **Toute la maison** (firmware v3).
+- **Fermer en partant** : quand le dernier téléphone quitte la maison, fermer le rez-de-chaussée.
+- **Ouvrir le portail en arrivant** : quand votre téléphone passe à moins de 100 m de la maison, ouvrir le portail. Il suffit que l'application Home Assistant du téléphone partage sa position.
+- **Réveiller une télécommande oubliée** : un appui sur sa touche My allume les lumières du couloir.
+
+Des recettes complètes et commentées sont dans [Recettes d'automatisation](https://xkain.github.io/ESPSomfy-RTS/guide/home-assistant/automations/).
+
+## Firmware v2 ou v3
+
+L'intégration fonctionne avec les deux lignées du firmware. Seules les fonctions ci-dessous changent de l'une à l'autre :
+
+| Fonction | Firmware v2 | Firmware v3 |
+| --- | --- | --- |
+| Entité **Toute la maison** | non | oui |
+| Position My déjà apprise par le moteur, recopiée sans rien émettre | non | oui |
+| Temps d'inclinaison distincts à la montée et à la descente | non, un seul | oui |
+| Plannings et scènes | non | oui |
+| Force du signal des télécommandes liées | non | oui |
+| Déclencheurs | non | oui |
+| Redémarrage préventif, à heure fixe ou sur mémoire basse, nommé comme cause du dernier redémarrage | non | oui |
+
+## Installer en 3 étapes
+
+1. **[Installer l'intégration](https://xkain.github.io/ESPSomfy-RTS/guide/home-assistant/installation/#install)** : dans le Marketplace (HACS avant la 2026.11), cherchez **ESPSomfy-RTS Enhanced**, téléchargez-la, puis redémarrez Home Assistant. Sur GitHub, le bouton bleu en haut de cette page vous y mène directement.
+   *À la main : copiez `custom_components/espsomfy_rts_enhanced/` dans le dossier `config/custom_components/` de Home Assistant, puis redémarrez.*
+2. **[Ajouter l'appareil](https://xkain.github.io/ESPSomfy-RTS/guide/home-assistant/installation/#add)** : il apparaît dans **Paramètres › Appareils et services**, prêt à être configuré. Sinon, ajoutez **ESPSomfy-RTS Enhanced** et donnez son adresse IP.
+3. **[Saisir le PIN ou le mot de passe](https://xkain.github.io/ESPSomfy-RTS/guide/home-assistant/installation/#security)**, si l'appareil est protégé.
+
+Vos équipements, groupes et scènes apparaissent aussitôt.
+
+### Vous utilisez l'intégration d'origine ?
+
+Si l'appareil est déjà dans Home Assistant par l'intégration d'origine de rstrouse (`espsomfy_rts`), installez ESPSomfy-RTS Enhanced et ajoutez l'appareil : elle propose de **reprendre** ses entités ou de l'ajouter à côté. La reprise vous fait désactiver l'ancienne entrée, puis montre un résumé à approuver ; rien ne se fait sans vous.
+
+Vos entités gardent leur identifiant, leur historique et leurs noms ; l'appareil garde son nom et sa zone. Le domaine change : une réparation liste les automatisations et scripts qui appellent encore `espsomfy_rts.<action>`, et disparaît quand l'ancienne entrée est supprimée.
+
+## Limites à connaître
+
+- **Le RTS est une radio sans retour** : le moteur ne dit pas où il en est. La position est calculée d'après les temps de course ; une manœuvre que l'appareil n'a pas entendue la décale, et `set_current_position` la recale.
+- **Une consigne égale à la position affichée n'émet rien** : si l'affichage s'est trompé, recalez-le d'abord.
+
+Le détail est dans [Pièges et limites](https://xkain.github.io/ESPSomfy-RTS/guide/home-assistant/pitfalls-and-limits/).
+
+## Besoin d'aide ?
+
+- **La documentation** de l'intégration est dans l'onglet [Home Assistant](https://xkain.github.io/ESPSomfy-RTS/guide/home-assistant/) du site du projet, en français et en anglais.
+- **Une question** : posez-la dans les [discussions](https://github.com/xkain/ESPSomfy-RTS/discussions).
+- **Un bug** : [ouvrez une issue](https://github.com/xkain/ESPSomfy-RTS-enhanced/issues), avec la version de Home Assistant, celle du firmware, et les diagnostics de l'appareil (page de l'appareil › **Télécharger les diagnostics**).
+
+## Licence et remerciements
+
+Cette intégration prolonge [l'intégration d'origine](https://github.com/rstrouse/ESPSomfy-RTS-HA) de Robert Strouse (rstrouse), créateur d'ESPSomfy-RTS. Elle est publiée dans le domaine public : voir [LICENSE](LICENSE).

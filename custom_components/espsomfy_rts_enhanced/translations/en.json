@@ -3,7 +3,12 @@
     "abort": {
       "no_devices_found": "No devices found on the network",
       "single_instance_allowed": "Already configured. Only a single configuration is possible.",
-      "reauth_successful": "Re-authentication was successful"
+      "reauth_successful": "Re-authentication was successful",
+      "reconfigure_successful": "Reconfiguration was successful",
+      "wrong_device": "This address answers for another ESPSomfy-RTS device",
+      "already_configured": "This device is already configured",
+      "already_in_progress": "Setup of this device is already in progress",
+      "adopt_origin_gone": "The original integration's entry was removed in the meantime: add the board normally."
     },
     "error": {
       "cannot_connect": "Failed to connect",
@@ -13,7 +18,10 @@
       "invalid_password": "Invalid username or password",
       "invalid_pin": "Invalid PIN code",
       "login_error": "Invalid login credentials",
-      "too_many_attempts": "Too many attempts. Try again in {retry_after} seconds."
+      "too_many_attempts": "Too many attempts. Try again in {retry_after} seconds.",
+      "invalid_login": "The device refused the login",
+      "adopt_origin_active": "The ESPSomfy RTS integration is still active for this board.",
+      "adopt_not_approved": "Tick \"I approve the takeover\" to continue, or close this window to cancel."
     },
     "step": {
       "confirm": {
@@ -55,30 +63,54 @@
         },
         "description": "This device requires authentication. Enter the PIN or password set in ESPSomfy-RTS so that Home Assistant can connect to it.",
         "title": "ESPSomfy-RTS authentication"
-      }
-    }
-  },
-  "options": {
-    "error": {
-      "cannot_connect": "Failed to connect",
-      "discovery_error": "Device not found",
-      "invalid_host": "Invalid hostname or IP address",
-      "unknown": "Unexpected error",
-      "invalid_password": "Invalid username or password",
-      "invalid_pin": "Invalid PIN code",
-      "login_error": "Invalid login credentials",
-      "too_many_attempts": "Too many attempts. Try again in {retry_after} seconds."
-    },
-    "step": {
-      "init": {
+      },
+      "reconfigure": {
         "data": {
           "host": "Host address for the ESPSomfy-RTS device",
           "username": "Username",
           "password": "Password",
           "pin": "PIN Code"
         },
-        "title": "Configure ESPSomfy-RTS",
-        "description": "Set up the security options configured for your device"
+        "description": "Change the address of the device or the credentials set in ESPSomfy-RTS.",
+        "title": "Reconfigure ESPSomfy-RTS"
+      },
+      "adopt_menu": {
+        "title": "This board is already set up",
+        "description": "{name} ({host}) is already handled by the original ESPSomfy RTS integration, with {count} entities.\n\nYou can take over its entities here, keeping their names, their history and your dashboards, or add the board separately, with new entities.",
+        "menu_options": {
+          "adopt_precondition": "Take over its entities (you will see the details and approve them before anything changes)",
+          "add_apart": "Add it separately (new entities; the original integration is left alone)"
+        }
+      },
+      "adopt_precondition": {
+        "title": "First disable the original integration",
+        "description": "Home Assistant does not move an entity that is in use. Disable the {name} entry in the original integration yourself:\n\n1. Settings › Devices & services › ESPSomfy RTS\n2. ⋮ menu of {name} › Disable\n\nThen come back here and submit. Disabling deletes nothing: the entities and their history stay in place until you approve."
+      },
+      "adopt_summary": {
+        "title": "Taking over {name}",
+        "description": "This is what will happen. Nothing has been changed yet.\n\n**Entities taken over: {count}** ({domains}), with their displayed name, their history and their area.\n\n**Automations and scripts to fix afterwards:**\n{calls}\n\nThe action domain changes: `espsomfy_rts.` becomes `espsomfy_rts_enhanced.` (same action name). These automations are not modified; the list will stay in Repairs.\n\n**No equivalent here:**\n{orphans}",
+        "data": {
+          "adopt_drop_orphans": "Also remove the entities with no equivalent",
+          "approve": "I approve the takeover"
+        },
+        "data_description": {
+          "adopt_drop_orphans": "Otherwise they stay in the original integration, unavailable.",
+          "approve": "The entities move to ESPSomfy-RTS Enhanced. The original integration stays installed, with no entity: you will remove it yourself."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "ESPSomfy-RTS",
+        "description": "Equipment, groups, scenes, schedules and backups are edited in the ESPSomfy RTS panel. It opens from the button at the top of the integration page, next to “Add hub”, or from the sidebar if you have added its entry there.",
+        "data": {
+          "dev_channel": "Developer channel"
+        },
+        "data_description": {
+          "dev_channel": "Firmware updates can also list the latest development build, published at each change. Meant for testing: such a build can be unstable."
+        }
       }
     }
   },
@@ -89,6 +121,9 @@
       },
       "backup": {
         "name": "Backup"
+      },
+      "download_backup": {
+        "name": "Download backup"
       }
     },
     "update": {
@@ -121,7 +156,22 @@
         "name": "Hardware Profile"
       },
       "reset_reason": {
-        "name": "Last restart"
+        "name": "Last restart",
+        "state": {
+          "poweron": "Power loss",
+          "ext": "Reset button",
+          "sw": "Restart requested (interface or update)",
+          "panic": "Internal error",
+          "int_wdt": "Safety restart (interrupts)",
+          "task_wdt": "Safety restart (task stalled)",
+          "wdt": "Safety restart",
+          "deepsleep": "Wake from sleep",
+          "brownout": "Insufficient supply voltage",
+          "sdio": "SDIO reset",
+          "prevent_time": "Preventive restart (set time)",
+          "prevent_heap": "Preventive restart (low memory)",
+          "unknown": "Unknown cause"
+        }
       },
       "boot_time": {
         "name": "Started"
@@ -151,13 +201,19 @@
         "name": "Free memory"
       },
       "max_memory": {
-        "name": "Maximum memory"
+        "name": "Largest free block"
       },
       "min_memory": {
         "name": "Minimum memory"
       },
       "ip_addresss": {
         "name": "IP address"
+      },
+      "schedule_last_run": {
+        "name": "{name} ({time}) last run"
+      },
+      "last_backup": {
+        "name": "Last backup"
       }
     },
     "switch": {
@@ -169,6 +225,37 @@
       },
       "schedule_enabled": {
         "name": "{name} ({time})"
+      }
+    },
+    "event": {
+      "listener": {
+        "state_attributes": {
+          "event_type": {
+            "name": "Press type",
+            "state": {
+              "up": "Up",
+              "down": "Down",
+              "my": "My",
+              "my_up": "My + Up",
+              "my_down": "My + Down",
+              "up_down": "Up + Down",
+              "my_up_down": "My + Up + Down",
+              "prog": "Prog",
+              "sun_flag": "Sun on",
+              "flag": "Sun off",
+              "step_up": "Step up",
+              "step_down": "Step down",
+              "toggle": "Toggle",
+              "favorite": "Favourite",
+              "stop": "Stop"
+            }
+          }
+        }
+      }
+    },
+    "cover": {
+      "home": {
+        "name": "Whole home"
       }
     }
   },
@@ -292,6 +379,110 @@
     "backup": {
       "name": "Backup",
       "description": "Triggers a backup of the ESPSomfy-RTS device configuration"
+    },
+    "set_my_position": {
+      "name": "Set My position",
+      "description": "Brings the device to this position then stores it as the favourite one, like a long press on My. The current value again clears it.",
+      "fields": {
+        "position": {
+          "name": "Favourite position",
+          "description": "Favourite position of the device"
+        },
+        "tilt_position": {
+          "name": "Favourite tilt",
+          "description": "Favourite tilt of the slats"
+        },
+        "learn": {
+          "name": "Already learned by the motor",
+          "description": "The motor already knows this position and the device stands on it: record it without sending anything"
+        }
+      }
+    },
+    "delete_backups": {
+      "name": "Delete backups",
+      "description": "Deletes the backup files of the device kept in Home Assistant. The device itself is not affected.",
+      "fields": {
+        "keep": {
+          "name": "Keep",
+          "description": "Number of most recent backups to keep. 0 deletes them all."
+        }
+      }
+    },
+    "create_schedule": {
+      "name": "Create a schedule",
+      "description": "Creates a schedule on the device for this equipment or group. It runs on the device itself, Home Assistant need not be up.",
+      "fields": {
+        "days": {
+          "name": "Days",
+          "description": "Days the schedule runs."
+        },
+        "time_ref": {
+          "name": "Time reference",
+          "description": "A fixed time, or sunrise or sunset."
+        },
+        "time": {
+          "name": "Time",
+          "description": "Required for a fixed time."
+        },
+        "offset": {
+          "name": "Offset",
+          "description": "Minutes before (negative) or after sunrise or sunset."
+        },
+        "action": {
+          "name": "Action",
+          "description": "What the schedule does."
+        },
+        "position": {
+          "name": "Position",
+          "description": "Position to reach, 100 = open."
+        },
+        "tilt_position": {
+          "name": "Tilt",
+          "description": "Tilt to reach, 100 = open."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Defaults to the equipment's name."
+        },
+        "enabled": {
+          "name": "Enabled",
+          "description": "Create it active."
+        }
+      }
+    },
+    "create_scene_schedule": {
+      "name": "Create a scene schedule",
+      "description": "Creates a schedule on the device that runs this scene. It runs on the device itself, Home Assistant need not be up.",
+      "fields": {
+        "days": {
+          "name": "Days",
+          "description": "Days the schedule runs."
+        },
+        "time_ref": {
+          "name": "Time reference",
+          "description": "A fixed time, or sunrise or sunset."
+        },
+        "time": {
+          "name": "Time",
+          "description": "Required for a fixed time."
+        },
+        "offset": {
+          "name": "Offset",
+          "description": "Minutes before (negative) or after sunrise or sunset."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Defaults to the scene's name."
+        },
+        "enabled": {
+          "name": "Enabled",
+          "description": "Create it active."
+        }
+      }
+    },
+    "delete_schedule": {
+      "name": "Delete schedule",
+      "description": "Deletes the schedule on the device. Target the schedule's switch."
     }
   },
   "exceptions": {
@@ -312,6 +503,183 @@
     },
     "release_notes_fetch_error_exception": {
       "message": "Error while fetching release notes."
+    },
+    "ota_no_image": {
+      "message": "No {version} image for device {board} (partition layout {layout})"
+    },
+    "ota_download_http": {
+      "message": "Firmware download failed: HTTP {status}"
+    },
+    "ota_download_truncated": {
+      "message": "Firmware download truncated: {received}/{expected} bytes"
+    },
+    "ota_download_checksum": {
+      "message": "Downloaded firmware does not match its published checksum"
+    },
+    "ota_device_unreachable": {
+      "message": "Device unreachable at {host}"
+    },
+    "ota_upload_interrupted": {
+      "message": "Firmware upload to {host} interrupted: {error}"
+    },
+    "ota_device_refused": {
+      "message": "Device refused the firmware (HTTP {status}): {desc}"
+    },
+    "ota_install_mode_missing": {
+      "message": "The rescue firmware is missing on the device at {host}: reinstall it with the Reinstall button of its Firmware Space tile"
+    },
+    "ota_install_mode_timeout": {
+      "message": "The device at {host} did not answer on its rescue firmware; it returns to its main firmware by itself after 10 minutes"
+    },
+    "ota_no_answer": {
+      "message": "Device did not answer within 3 minutes after the update; check it at {host}"
+    },
+    "ota_rolled_back": {
+      "message": "Device restarted on {running} instead of {version} (rolled back?)"
+    },
+    "ota_backup_failed": {
+      "message": "Configuration backup failed, update cancelled"
+    },
+    "ota_no_version": {
+      "message": "No firmware version to install"
+    },
+    "ota_failed": {
+      "message": "Firmware update failed: {error}"
+    },
+    "device_unreachable": {
+      "message": "Device unreachable at {host}"
+    },
+    "command_failed": {
+      "message": "The device refused {command} (HTTP {status}): {error}"
+    },
+    "command_unauthorized": {
+      "message": "The device refused {command}: re-enter the PIN or password in the integration"
+    },
+    "backup_failed": {
+      "message": "Backing up the configuration of {host} failed"
+    },
+    "not_supported_for_group": {
+      "message": "This action does not apply to a group"
+    },
+    "backup_delete_failed": {
+      "message": "Could not delete the backups: {error}"
+    },
+    "backup_download_title": {
+      "message": "Backup of {device}"
+    },
+    "backup_download_message": {
+      "message": "Download: {link}. The link is valid for {minutes} minutes; the file restores from the device's own interface."
+    },
+    "schedule_needs_time": {
+      "message": "A fixed-time schedule needs a time."
+    },
+    "schedule_needs_position": {
+      "message": "Going to a position needs a position."
+    },
+    "schedule_needs_tilt": {
+      "message": "Tilt only needs a tilt."
+    },
+    "schedule_mixed_group": {
+      "message": "This group mixes inverted and regular members: the device would send them the same value. Create one schedule per equipment."
+    },
+    "schedules_unsupported": {
+      "message": "This firmware cannot manage schedules from Home Assistant."
+    },
+    "my_learn_unsupported": {
+      "message": "This firmware moves the device to record its My position: run the action again without “Already learned by the motor”."
+    },
+    "not_a_schedule": {
+      "message": "{entity_id} is not a schedule."
+    },
+    "schedule_needs_target": {
+      "message": "Choose an equipment or a group."
+    },
+    "schedule_needs_days": {
+      "message": "Choose at least one day."
+    },
+    "name_too_long": {
+      "message": "The device keeps {max} characters at most; an accented letter counts as two."
+    },
+    "registry_sync_title": {
+      "message": "ESPSomfy-RTS"
+    },
+    "registry_not_sent": {
+      "message": "The device did not take the change made to « {name} »: it was not reachable or refused it. The change stays in Home Assistant only."
+    },
+    "adopt_origin_active": {
+      "message": "The original integration's entry {name} is active again: disable it to finish the takeover."
+    },
+    "ota_v3_usb": {
+      "message": "Version {version} cannot be installed from v2 through an online update: install it over USB with the web installer ({installer})."
+    }
+  },
+  "selector": {
+    "schedule_days": {
+      "options": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      }
+    },
+    "schedule_time_ref": {
+      "options": {
+        "clock": "Fixed time",
+        "sunrise": "Sunrise",
+        "sunset": "Sunset"
+      }
+    },
+    "schedule_action": {
+      "options": {
+        "position": "Go to a position",
+        "my": "Go to the favourite position (My)",
+        "tilt_only": "Tilt only"
+      }
+    }
+  },
+  "issues": {
+    "finish_adoption": {
+      "title": "Finish taking over {name}",
+      "description": "The entities of {name} have been taken over. Still to do:\n\n1. Fix these automations and scripts: replace `espsomfy_rts.` with `espsomfy_rts_enhanced.` (same action name) and pick the device actions again.\n{calls}\n2. Delete the original entry, now empty: Settings › Devices & services › ESPSomfy RTS › ⋮ › Delete.\n3. Uninstall the original integration in HACS, otherwise it will offer the board again.\n\nThis message goes away by itself once all this is done."
+    },
+    "origin_firmware": {
+      "title": "{name} runs the original firmware {version}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name} runs the original firmware {version}",
+            "description": "This device cannot receive the current versions through an online update: it only checks the original repository. Moving on takes a full USB install, which **erases its memory** (see the [installation guide]({guide})).\n\nBefore that, keep a backup: it holds your devices, their remotes and the **rolling codes**, without which the motors would no longer respond.\n\nThe integration keeps working on {version}; there is no hurry. Submitting saves a backup in Home Assistant."
+          }
+        },
+        "error": {
+          "backup_failed": "The backup failed: the device did not answer or refused it."
+        },
+        "abort": {
+          "backup_done": "Backup saved in Home Assistant.\n\nDownload it: {link} (link valid for {minutes} minutes).\n\nThen follow the [installation guide]({guide}): back up (done), flash, restore. After restoring, check the radio pins: a backup older than v2.5.0 does not restore them correctly.",
+          "device_unavailable": "The device is not loaded in Home Assistant right now. Try again once it can be reached."
+        }
+      }
+    },
+    "v3_usb_required": {
+      "title": "{name}: v3 installs over USB",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name}: v3 installs over USB",
+            "description": "Version {latest} is available, but it cannot be installed from {version} through an online update: its partition table is different. Moving on takes a USB install with the [web installer]({installer}) (see the [migration guide]({guide})).\n\nBefore that, keep a backup: it holds your devices, their remotes and the **rolling codes**, without which the motors would no longer respond.\n\nThe integration keeps working on {version}; there is no hurry. Submitting saves a backup in Home Assistant."
+          }
+        },
+        "error": {
+          "backup_failed": "The backup failed: the device did not answer or refused it."
+        },
+        "abort": {
+          "backup_done": "Backup saved in Home Assistant.\n\nDownload it: {link} (link valid for {minutes} minutes).\n\nThen open the [web installer]({installer}): flash v3 over USB, then restore this backup (see the [migration guide]({guide})).",
+          "device_unavailable": "The device is not loaded in Home Assistant right now. Try again once it can be reached."
+        }
+      }
     }
   }
 }

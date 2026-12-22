@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+ <defs><linearGradient id="s" gradientUnits="userSpaceOnUse" x1="15.5" x2="35.2"><stop offset="0" stop-color="#3a9cf0"/><stop offset="1" stop-color="#36b4ff"/></linearGradient><clipPath id="w"><path d="M0 32.5V15.6q0-1.5 1.2-2.5L13.6 3l5.5 6L8 19.9v12.6q0 1.5-1.5 1.5h-5Q0 34 0 32.5z"/></clipPath><clipPath id="lo"><path d="M0 23.4L8 19.9V36H0z"/></clipPath></defs>
+ <path fill="#1d7be6" d="M0 32.5V15.6q0-1.5 1.2-2.5L13.6 3l5.5 6L8 19.9v12.6q0 1.5-1.5 1.5h-5Q0 34 0 32.5z"/>
+ <path fill="#145bb9" d="M0 23.4l8-3.5v12.6q0 1.5-1.5 1.5H1.5Q0 34 0 32.5z"/>
+ <path fill="#30a7fa" d="M13.6 3q1.2-1 2.6-1h3.9q1.3 0 2.3.8L36 14.2v6.7L19.1 9z"/>
+ <path fill="#165eaf" d="M13.6 3l5.5 6-1.2 1.2-5.6-6.2z"/>
+ <g fill="url(#s)"><path d="M16 17h12.5l3 2H16z"/><rect x="16" y="21" width="19" height="2" rx=".25"/><rect x="16" y="25" width="19" height="2" rx=".25"/><rect x="16" y="29" width="19" height="2" rx=".25"/></g>
+ <path fill="#2a80e0" d="M32 21h3v2h-3zM32 25h3v2h-3zM32 29h3v2h-3z"/>
+ <path fill="#2386ec" d="M16 18h14l1.5 1H16zM16 22h16v1H16zM16 26h16v1H16zM16 30h16v1H16z"/>
+ <path fill="#1f6fd0" d="M32 22h3v1h-3zM32 26h3v1h-3zM32 30h3v1h-3z"/>
+  <g clip-path="url(#w)"><g transform="translate(.42 .42)" stroke="#123f8a" fill="none" stroke-linejoin="round">
+  <path d="M9.43 13.3L5.1 17.63Q4.23 18.5 4.23 19.7V34" stroke-width="1.6"/>
+  <path d="M5.85 13.3A3.58 3.58 0 0 1 9.43 9.72" stroke-width="1.35" stroke-linecap="round"/>
+  <circle cx="9.43" cy="13.3" r="1.7" fill="#123f8a" stroke="none"/>
+ </g></g>
+ <g stroke="#c4e6ff" fill="none" stroke-linejoin="round">
+  <path d="M9.43 13.3L5.1 17.63Q4.23 18.5 4.23 19.7V34" stroke-width="1.6"/>
+  <path d="M5.85 13.3A3.58 3.58 0 0 1 9.43 9.72" stroke-width="1.35" stroke-linecap="round"/>
+  <circle cx="9.43" cy="13.3" r="1.7" fill="#c4e6ff" stroke="none"/>
+ </g>
+ <path clip-path="url(#lo)" d="M9.43 13.3L5.1 17.63Q4.23 18.5 4.23 19.7V34" stroke="#87aacd" stroke-width="1.6" fill="none"/>
+</svg>

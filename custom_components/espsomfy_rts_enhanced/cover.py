@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 import contextlib
 from typing import Any, Final
 
@@ -18,21 +18,24 @@ from homeassistant.components.cover import (
 from homeassistant.components.group.cover import CoverGroup
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_ENTITY_ID
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant, ServiceResponse, SupportsResponse, callback
 from homeassistant.helpers import entity_platform as ep, entity_registry as er
+import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.config_validation import make_entity_service_schema
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from .const import (
-    DOMAIN,
+    NAME_MAX_BYTES,
     EVT_CONNECTED,
     EVT_SHADECOMMAND,
     EVT_SHADEREMOVED,
+    EVT_GROUPSTATE,
     EVT_SHADESTATE,
 )
-from .controller import ESPSomfyController
+from .controller import ESPSomfyController, name_fits, ota_error
 from .entity import ESPSomfyEntity
+from .schedules import SCHEDULE_DAYS, SCHEDULE_MODES, schedule_payload, target_converters
 
 SVC_OPEN_SHADE = "open_shade"
 SVC_CLOSE_SHADE = "close_shade"
@@ -47,6 +50,8 @@ SVC_SET_SUNNY = "set_sunny"
 SVC_SET_WINDY = "set_windy"
 SVC_SEND_COMMAND = "send_command"
 SVC_SEND_STEP_COMMAND = "send_step_command"
+SVC_SET_MY_POSITION = "set_my_position"
+SVC_CREATE_SCHEDULE = "create_schedule"
 
 KEY_OPEN_CLOSE = "open_close"
 KEY_STOP = "stop"
@@ -57,6 +62,7 @@ ATTR_STEP_SIZE = "step_size"
 ATTR_COMMAND = "command"
 ATTR_DIRECTION = "direction"
 ATTR_REPEAT = "repeat"
+ATTR_LEARN = "learn"
 
 ALLOWED_COMMAND = [
     "Up",
@@ -98,6 +104,58 @@ SEND_COMMAND_SERVICE_SCHEMA: Final = make_entity_service_schema(
         vol.Optional(ATTR_REPEAT): vol.Range(min=0, max=50),
     }
 )
+SET_MY_POSITION_SERVICE_SCHEMA: Final = make_entity_service_schema(
+    {
+        vol.Required(ATTR_POSITION): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
+        vol.Optional(ATTR_TILT_POSITION): vol.All(
+            vol.Coerce(int), vol.Range(min=0, max=100)
+        ),
+        vol.Optional(ATTR_LEARN, default=False): vol.Coerce(bool),
+    }
+)
+CREATE_SCHEDULE_SERVICE_SCHEMA: Final = make_entity_service_schema(
+    {
+        vol.Required("days"): vol.All(
+            cv.ensure_list, [vol.In(SCHEDULE_DAYS)], vol.Length(min=1)
+        ),
+        vol.Optional("time_ref", default="clock"): vol.In(["clock", "sunrise", "sunset"]),
+        vol.Optional("time"): cv.time,
+        vol.Optional("offset", default=0): vol.All(
+            vol.Coerce(int), vol.Range(min=-720, max=720)
+        ),
+        vol.Optional("action", default="position"): vol.In(list(SCHEDULE_MODES)),
+        vol.Optional(ATTR_POSITION): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
+        vol.Optional(ATTR_TILT_POSITION): vol.All(
+            vol.Coerce(int), vol.Range(min=0, max=100)
+        ),
+        vol.Optional("name"): cv.string,
+        vol.Optional("enabled", default=True): cv.boolean,
+    }
+)
+
+
+async def _create_schedule(
+    entity: ESPSomfyEntity,
+    target_type: str,
+    target_id: int,
+    converters: tuple[Callable[[int], int], Callable[[int], int]] | None,
+    **kwargs: Any,
+) -> ServiceResponse:
+    """Create a schedule on the device from the action's fields."""
+    if converters is None:
+        raise ota_error("schedule_mixed_group")
+    if not name_fits(kwargs.get("name") or ""):
+        raise ota_error("name_too_long", max=NAME_MAX_BYTES)
+    schedule = schedule_payload(kwargs, *converters)
+    schedule.update(
+        name=kwargs.get("name") or entity._data.get("name", ""),
+        targetType=target_type,
+        targetId=target_id,
+    )
+    created = await entity.controller.api.add_schedule(schedule)
+    return {"schedule_id": created.get("id")}
+
+
 SEND_STEP_COMMAND_SERVICE_SCHEMA: Final = make_entity_service_schema(
     {
         vol.Required(ATTR_DIRECTION): vol.In(["Up", "Down"]),
@@ -113,13 +171,13 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up shades for the shade controller."""
-    controller = hass.data[DOMAIN][config_entry.entry_id]
+    controller = config_entry.runtime_data
     new_shades = []
     data = controller.api.get_config()
     if "serverId" in data:
         for shade in controller.api.shades:
             try:
-                # We do not want any of the dry contacts here.
+                # Dry contacts (types 9 and 10) are switches, not covers.
                 if "shadeType" in shade and not (
                     int(shade["shadeType"]) == 9 or int(shade["shadeType"]) == 10
                 ):
@@ -129,6 +187,11 @@ async def async_setup_entry(
                 pass
         if new_shades:
             async_add_entities(new_shades)
+
+        if controller.api.supports_home_command and any(
+            int(shade.get("shadeType", -1)) in HOME_SHADE_TYPES for shade in controller.api.shades
+        ):
+            async_add_entities([ESPSomfyHome(hass=hass, controller=controller)])
 
         new_groups = []
         for group in controller.api.groups:
@@ -181,6 +244,107 @@ async def async_setup_entry(
             SEND_STEP_COMMAND_SERVICE_SCHEMA,
             "async_send_step_command",
         )
+        platform.async_register_entity_service(
+            SVC_SET_MY_POSITION, SET_MY_POSITION_SERVICE_SCHEMA, "async_set_my_position"
+        )
+        platform.async_register_entity_service(
+            SVC_CREATE_SCHEDULE,
+            CREATE_SCHEDULE_SERVICE_SCHEMA,
+            "async_create_schedule",
+            supports_response=SupportsResponse.OPTIONAL,
+        )
+
+
+# Same list as the firmware's isHomeType() (RadioJobs.cpp): gates, garage doors, awnings and dry
+# contacts are left out of whole-home commands.
+HOME_SHADE_TYPES: Final = (0, 1, 2, 4, 7, 8)
+
+
+class ESPSomfyHome(CoverGroup, ESPSomfyEntity):
+    """Every roller, blind, drapery and shutter of the device, driven by one /homeCommand."""
+
+    def __init__(self, hass: HomeAssistant, controller: ESPSomfyController) -> None:
+        """Initialize the whole-home cover on the hub device."""
+        ESPSomfyEntity.__init__(self=self, controller=controller, data={})
+        self._hass = hass
+        self._controller = controller
+        self._attr_available = True
+        self._member_unique_ids = [
+            f"{controller.unique_id}_{shade['shadeId']}"
+            for shade in controller.api.shades
+            if int(shade.get("shadeType", -1)) in HOME_SHADE_TYPES
+        ]
+        super().__init__(
+            unique_id=f"{controller.unique_id}_home", name=None, entities=self._member_entity_ids()
+        )
+        self._attr_has_entity_name = True
+        if controller.api.home_name:
+            self._attr_name = controller.api.home_name
+        else:
+            del self._attr_name
+            self._attr_translation_key = "home"
+
+    def _member_entity_ids(self) -> list[str]:
+        registry = er.async_get(self._hass)
+        return [
+            entry.entity_id
+            for entry in er.async_entries_for_config_entry(registry, self._controller.config_entry_id)
+            if entry.unique_id in self._member_unique_ids
+        ]
+
+    async def async_added_to_hass(self) -> None:
+        """Pick up members registered after this entity was built."""
+        members = self._member_entity_ids()
+        for attr in ("_entities", "_entity_ids"):
+            if hasattr(self, attr):
+                current = getattr(self, attr)
+                current.extend(e for e in members if e not in current)
+        self._attr_extra_state_attributes = {ATTR_ENTITY_ID: members}
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            self.coordinator.async_add_listener(
+                self._handle_coordinator_update, self.coordinator_context
+            )
+        )
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Follow the connection state of the device."""
+        if self.registry_entry and self.registry_entry.disabled:
+            return
+        if (
+            self._controller.data["event"] == EVT_CONNECTED
+            and "connected" in self._controller.data
+        ):
+            self._attr_available = bool(self._controller.data["connected"])
+            self.async_write_ha_state()
+
+    @property
+    def available(self) -> bool:
+        """Indicates whether the device answers."""
+        return self._attr_available
+
+    @property
+    def should_poll(self) -> bool:
+        """State comes from the member entities."""
+        return False
+
+    @property
+    def icon(self) -> str:
+        """Icon for the whole home."""
+        return "mdi:home-outline"
+
+    async def async_open_cover(self, **kwargs: Any) -> None:
+        """Open every member through the device's radio queue."""
+        await self._controller.api.home_command("up")
+
+    async def async_close_cover(self, **kwargs: Any) -> None:
+        """Close every member through the device's radio queue."""
+        await self._controller.api.home_command("down")
+
+    async def async_stop_cover(self, **kwargs: Any) -> None:
+        """Stop; the device sends My only to members that are moving."""
+        await self._controller.api.home_command("stop")
 
 
 class ESPSomfyGroup(CoverGroup, ESPSomfyEntity):
@@ -232,10 +396,6 @@ class ESPSomfyGroup(CoverGroup, ESPSomfyEntity):
                     if entity.unique_id == f"{self._controller.unique_id}_{cover_id}"
                 ]
             )
-            # Supposedly according to ruff the above is more readable and succinct.
-            # for cover_id in self._linked_shade_ids:
-            #    if entity.unique_id == f"{self._controller.unique_id}_{cover_id}":
-            #        shade_ids.append(entity.entity_id)
         super().__init__(unique_id=uuid, name=data["name"], entities=shade_ids)
 
     async def async_added_to_hass(self) -> None:
@@ -254,7 +414,6 @@ class ESPSomfyGroup(CoverGroup, ESPSomfyEntity):
                         if entity.entity_id not in self._entity_ids:
                             self._entity_ids.append(entity.entity_id)
                     shade_ids.append(entity.entity_id)
-        # self._entities = shade_ids
         self._attr_extra_state_attributes = {ATTR_ENTITY_ID: shade_ids}
         await super().async_added_to_hass()
         self.async_on_remove(
@@ -276,10 +435,11 @@ class ESPSomfyGroup(CoverGroup, ESPSomfyEntity):
             self.async_write_ha_state()
         elif "groupId" in self._controller.data:
             if self._controller.data["groupId"] == self._group_id:
-                if "linkedShades" in self._controller.data:
-                    self._linked_shade_ids.clear()
-                    for shade in self._controller.data["linkedShades"]:
-                        self._linked_shade_ids.append(int(shade["shadeId"]))
+                if (
+                    self._controller.data["event"] == EVT_GROUPSTATE
+                    and self._controller.data.get("name")
+                ):
+                    self._attr_name = self._controller.data["name"]
                 self._attr_available = True
                 self.async_write_ha_state()
 
@@ -318,10 +478,49 @@ class ESPSomfyGroup(CoverGroup, ESPSomfyEntity):
         else:
             await self._controller.api.close_group(self._group_id)
 
+    async def async_set_cover_position(self, **kwargs: Any) -> None:
+        """One request for the whole group when the firmware can take a group target.
+
+        The firmware hands the same raw value to every member, without their own inversion:
+        only a group with no inverted member (flipped or awning) can use it.
+        """
+        if (
+            self._controller.api.supports_group_target
+            and not self._flip_position
+            and not self._process_individual
+        ):
+            await self._controller.api.position_group(
+                self._group_id, 100 - int(kwargs[ATTR_POSITION])
+            )
+            return
+        await super().async_set_cover_position(**kwargs)
+
     async def async_stop_cover(self, **kwargs: Any) -> None:
-        """Hold cover."""
-        # print(f"Stopping Cover id#{self._shade_id}")
+        """Hold cover, only while a member moves (My at rest = favourite position)."""
+        if not (self.is_opening or self.is_closing):
+            return
         await self._controller.api.stop_group(self._group_id)
+
+    async def async_set_sunny(self, **kwargs: Any) -> None:
+        """Send the sun sensor frame to the group."""
+        await self._controller.api.set_group_sunny(self._group_id, bool(kwargs[ATTR_SUNNY]))
+
+    async def async_set_windy(self, **kwargs: Any) -> None:
+        """Send the wind sensor frame to the group."""
+        await self._controller.api.set_group_windy(self._group_id, bool(kwargs[ATTR_WINDY]))
+
+    async def _not_for_group(self, **kwargs: Any) -> None:
+        raise ota_error("not_supported_for_group")
+
+    async_set_current_position = _not_for_group
+    async_set_current_tilt_position = _not_for_group
+    async_set_my_position = _not_for_group
+
+    async def async_create_schedule(self, **kwargs: Any) -> ServiceResponse:
+        """Create a schedule driving the whole group."""
+        return await _create_schedule(
+            self, "group", self._group_id, target_converters("group", self._data), **kwargs
+        )
 
     async def async_send_command(self, **kwargs: Any) -> None:
         """Send raw command from SVC."""
@@ -364,6 +563,9 @@ class ESPSomfyShade(ESPSomfyEntity, CoverEntity):
         self._flip_position = False
         self._tilt_type = 0
         self._state_attributes: dict[str, Any] = {}
+        # Targets and favorite positions as the firmware gives them (0 = open); converted when
+        # read, in extra_state_attributes.
+        self._fw_marks: dict[str, int] = {}
         self._shade_type = 1
         self._last_direction = 0
         if data.get("flipPosition") is True:
@@ -434,7 +636,7 @@ class ESPSomfyShade(ESPSomfyEntity, CoverEntity):
                     self._attr_device_class = CoverDeviceClass.SHADE
 
         self._attr_is_closed: bool = False
-        # print(f"Set up shade {self._attr_unique_id} - {self._attr_name}")
+        self.update_supported_features()
 
     def _handle_state_update(self, data) -> None:
         """Handle the state update."""
@@ -453,22 +655,17 @@ class ESPSomfyShade(ESPSomfyEntity, CoverEntity):
         if "direction" in data and self._direction != data.get("direction", 0):
             self._direction = int(data["direction"])
             upd = True
-        if "target" in data and self._state_attributes.get("target", -1) != data.get(
-            "target", 0
-        ):
-            self._state_attributes["target"] = int(data.get("target", 0))
-            upd = True
-        if "myPos" in data and self._state_attributes.get("my_pos", -1) != data.get(
-            "myPos", 0
-        ):
-            self._state_attributes["my_pos"] = int(data.get("myPos", -1))
-            upd = True
+        for key, field in (("target", "target"), ("my_pos", "myPos")):
+            if field in data and self._fw_marks.get(key) != int(data[field]):
+                self._fw_marks[key] = int(data[field])
+                upd = True
 
         if "hasTilt" in data and self._has_tilt != data.get("hasTilt", False):
             self._has_tilt = bool(data["hasTilt"])
-        if "tiltType" in self._controller.data:
-            match int(self._controller.data["tiltType"]):
-                case 1 | 2:
+        if "tiltType" in data:
+            self._tilt_type = int(data["tiltType"])
+            match self._tilt_type:
+                case 1 | 2 | 4:
                     self._has_tilt = True
                 case 3:
                     self._has_tilt = True
@@ -487,16 +684,10 @@ class ESPSomfyShade(ESPSomfyEntity, CoverEntity):
             ):
                 self._tilt_direction = int(data["tiltDirection"])
                 upd = True
-            if "tiltTarget" in data and self._state_attributes.get(
-                "tilt_target", 0
-            ) != int(data["tiltTarget"]):
-                self._state_attributes["tilt_target"] = int(data["tiltTarget"])
-                upd = True
-            if "myTiltPos" in data and self._state_attributes.get(
-                "my_tilt_pos", 0
-            ) != int(data["myTiltPos"]):
-                self._state_attributes["my_tilt_pos"] = int(data["myTiltPos"])
-                upd = True
+            for key, field in (("tilt_target", "tiltTarget"), ("my_tilt_pos", "myTiltPos")):
+                if field in data and self._fw_marks.get(key) != int(data[field]):
+                    self._fw_marks[key] = int(data[field])
+                    upd = True
         if upd:
             if self._has_lift:
                 self._attr_current_cover_position = self.current_cover_position
@@ -504,46 +695,7 @@ class ESPSomfyShade(ESPSomfyEntity, CoverEntity):
                 self._attr_current_cover_tilt_position = (
                     self.current_cover_tilt_position
                 )
-            self.async_write_ha_state()
-
-    def _handle_state_command(self, data) -> None:
-        """Handle the state when a frame command is sent."""
-        upd = False
-        if "remoteAddress" in data and self._state_attributes.get(
-            "remote_address", 0
-        ) != int(data["remoteAddress"]):
-            self._state_attributes["remote_address"] = int(data["remoteAddress"])
-            upd = True
-        if (
-            "cmd" in data
-            and self._state_attributes.get("last_cmd", None) != data["cmd"]
-        ):
-            self._state_attributes["last_cmd"] = data["cmd"]
-            upd = True
-        if (
-            "source" in data
-            and self._state_attributes.get("cmd_source", None) != data["source"]
-        ):
-            self._state_attributes["cmd_source"] = data["source"]
-            upd = True
-        if "sourceAddress" in data and self._state_attributes.get(
-            "cmd_address", 0
-        ) != int(data["sourceAddress"]):
-            self._state_attributes["cmd_address"] = int(data["sourceAddress"])
-            upd = True
-        self._state_attributes["cmd_fired"] = dt_util.as_timestamp(dt_util.utcnow())
-        bus_data = {
-            "entity_id": self.entity_id,
-            "event_key": EVT_SHADECOMMAND,
-            "name": self._shade_name,
-            "source": self._state_attributes.get("cmd_source", ""),
-            "remote_address": self._state_attributes.get("remote_address", 0),
-            "source_address": self._state_attributes.get("cmd_address", 0),
-            "command": self._state_attributes.get("last_cmd", ""),
-            "timestamp": self._state_attributes.get("cmd_fired"),
-        }
-        self.hass.bus.async_fire("espsomfy-rts_event", bus_data)
-        if upd:
+            self.update_supported_features()
             self.async_write_ha_state()
 
     def _handle_coordinator_update(self) -> None:
@@ -560,6 +712,7 @@ class ESPSomfyShade(ESPSomfyEntity, CoverEntity):
         elif self._controller.data.get("shadeId") == self._shade_id:
             if evt == EVT_SHADESTATE:
                 self._handle_state_update(self._controller.data)
+                return
             elif evt == EVT_SHADEREMOVED:
                 self._attr_available = False
             elif evt == EVT_SHADECOMMAND:
@@ -707,8 +860,21 @@ class ESPSomfyShade(ESPSomfyEntity, CoverEntity):
 
     @property
     def extra_state_attributes(self) -> Mapping[str, Any] | None:
-        """Return entity specific state attributes."""
-        return self._state_attributes
+        """Return entity specific state attributes, positions in Home Assistant's sense.
+
+        The firmware counts 0 as open; these follow current_position (100 = open), so an
+        automation comparing my_pos with the position compares like with like. A negative
+        firmware value means "no favourite position" and reads None.
+        """
+        attrs = dict(self._state_attributes)
+        for key, raw in self._fw_marks.items():
+            if raw < 0:
+                attrs[key] = None
+            elif key in ("target", "my_pos"):
+                attrs[key] = self._to_device(raw)
+            else:
+                attrs[key] = self._to_device_tilt(raw)
+        return attrs
 
     @property
     def is_toggle(self) -> bool:
@@ -741,16 +907,22 @@ class ESPSomfyShade(ESPSomfyEntity, CoverEntity):
                     self._attr_supported_features &= ~CoverEntityFeature.OPEN
                     self._attr_supported_features |= CoverEntityFeature.CLOSE
 
+    def _to_device(self, position: int) -> int:
+        """HA position (100 = open) to the firmware's (0 = open, inverted for awnings)."""
+        invert = not self._flip_position
+        if self._attr_device_class == CoverDeviceClass.AWNING:
+            invert = not invert
+        return 100 - position if invert else position
+
+    def _to_device_tilt(self, tilt: int) -> int:
+        """HA tilt (100 = open) to the firmware's."""
+        return tilt if self._flip_position else 100 - tilt
+
     async def async_set_cover_tilt_position(self, **kwargs: Any) -> None:
         """Set the tilt postion."""
-        if self._flip_position is True:
-            await self._controller.api.position_tilt(
-                self._shade_id, int(kwargs[ATTR_TILT_POSITION])
-            )
-        else:
-            await self._controller.api.position_tilt(
-                self._shade_id, 100 - int(kwargs[ATTR_TILT_POSITION])
-            )
+        await self._controller.api.position_tilt(
+            self._shade_id, self._to_device_tilt(int(kwargs[ATTR_TILT_POSITION]))
+        )
 
     async def async_open_cover_tilt(self, **kwargs: Any) -> None:
         """Open the tilt position."""
@@ -772,31 +944,13 @@ class ESPSomfyShade(ESPSomfyEntity, CoverEntity):
 
     async def async_set_cover_position(self, **kwargs: Any) -> None:
         """Set the cover position."""
-        if self._flip_position is True:
-            if self._attr_device_class == CoverDeviceClass.AWNING:
-                await self._controller.api.position_shade(
-                    self._shade_id, 100 - int(kwargs[ATTR_POSITION])
-                )
-            else:
-                await self._controller.api.position_shade(
-                    self._shade_id, int(kwargs[ATTR_POSITION])
-                )
-            return
-        if self._attr_device_class == CoverDeviceClass.AWNING:
-            await self._controller.api.position_shade(
-                self._shade_id, int(kwargs[ATTR_POSITION])
-            )
-        else:
-            await self._controller.api.position_shade(
-                self._shade_id, 100 - int(kwargs[ATTR_POSITION])
-            )
+        await self._controller.api.position_shade(
+            self._shade_id, self._to_device(int(kwargs[ATTR_POSITION]))
+        )
 
     async def async_open_cover(self, **kwargs: Any) -> None:
         """Open the cover."""
-        # print(f"Opening Cover id#{self._shade_id}")
-        # This is ridiculous in that we need to invert these
-        # if the type is an awning.
-        # print(f"Opening Cover id#{self._shade_id} {self._attr_device_class}")
+        # An awning opens by extending, which the device calls closing.
         if self.is_toggle:
             if self._direction in (0, 1):
                 await self._controller.api.shade_command(
@@ -809,7 +963,6 @@ class ESPSomfyShade(ESPSomfyEntity, CoverEntity):
 
     async def async_close_cover(self, **kwargs: Any) -> None:
         """Close cover."""
-        # print(f"Closing Cover id#{self._shade_id} {self._attr_device_class}")
         if self.is_toggle:
             await self._controller.api.shade_command(
                 {"shadeId": self._shade_id, "command": "toggle"}
@@ -821,7 +974,9 @@ class ESPSomfyShade(ESPSomfyEntity, CoverEntity):
 
     async def async_stop_cover(self, **kwargs: Any) -> None:
         """Hold cover."""
-        # print(f"Stopping Cover id#{self._shade_id}")
+        # "My" on a stopped device sends it to its favorite position: a Stop must then do nothing.
+        if self._direction == 0 and self._tilt_direction == 0:
+            return
         if self.is_toggle:
             await self._controller.api.shade_command(
                 {"shadeId": self._shade_id, "command": "toggle"}
@@ -831,29 +986,30 @@ class ESPSomfyShade(ESPSomfyEntity, CoverEntity):
 
     async def async_set_current_position(self, **kwargs: Any) -> None:
         """Set the current position for the device without moving it."""
-        if self._flip_position is True:
-            if self._attr_device_class == CoverDeviceClass.AWNING:
-                await self._controller.api.set_current_position(
-                    self._shade_id, 100 - int(kwargs[ATTR_POSITION])
-                )
-            else:
-                await self._controller.api.set_current_position(
-                    self._shade_id, int(kwargs[ATTR_POSITION])
-                )
-            return
-        if self._attr_device_class == CoverDeviceClass.AWNING:
-            await self._controller.api.set_current_position(
-                self._shade_id, int(kwargs[ATTR_POSITION])
-            )
-        else:
-            await self._controller.api.set_current_position(
-                self._shade_id, 100 - int(kwargs[ATTR_POSITION])
-            )
+        await self._controller.api.set_current_position(
+            self._shade_id, self._to_device(int(kwargs[ATTR_POSITION]))
+        )
 
     async def async_set_current_tilt_position(self, **kwargs: Any) -> None:
         """Set the current tilt position for the device without moving it."""
         await self._controller.api.set_current_tilt_position(
-            self._shade_id, int(kwargs[ATTR_TILT_POSITION])
+            self._shade_id, self._to_device_tilt(int(kwargs[ATTR_TILT_POSITION]))
+        )
+
+    async def async_create_schedule(self, **kwargs: Any) -> ServiceResponse:
+        """Create a schedule driving this shade."""
+        return await _create_schedule(
+            self, "shade", self._shade_id, (self._to_device, self._to_device_tilt), **kwargs
+        )
+
+    async def async_set_my_position(self, **kwargs: Any) -> None:
+        """Set the favourite (My) position of the shade."""
+        tilt = kwargs.get(ATTR_TILT_POSITION)
+        await self._controller.api.set_my_position(
+            self._shade_id,
+            self._to_device(int(kwargs[ATTR_POSITION])),
+            self._to_device_tilt(int(tilt)) if tilt is not None and self._has_tilt else None,
+            bool(kwargs.get(ATTR_LEARN, False)),
         )
 
     async def async_set_sunny(self, **kwargs: Any) -> None:

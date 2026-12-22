@@ -5,41 +5,31 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 import os
-import glob
 
-from packaging.version import parse as version_parse
+import voluptuous as vol
 
+from homeassistant.components import persistent_notification
 from homeassistant.components.button import (
     ButtonDeviceClass,
     ButtonEntity,
     ButtonEntityDescription,
 )
+from homeassistant.components.http.auth import async_sign_path
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_platform
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .__init__ import ESPSomfyRTSEntityFeature
+from . import ESPSomfyRTSEntityFeature
 from .const import API_REBOOT, DOMAIN, EVT_CONNECTED
-from .controller import ESPSomfyController
-from .entity import ESPSomfyEntity
+from .controller import ESPSomfyAPI, ESPSomfyController, ota_error
+from .entity import ESPSomfyEntity, async_translate
+from .panel import DOWNLOAD_URL, DOWNLOAD_VALIDITY
 
 SVC_REBOOT = "reboot"
 SVC_BACKUP = "backup"
-
-
-def _rotate_backups(backup_dir: str, keep: int = 5) -> None:
-    """Delete the oldest backup files, keeping only the most recent ones.
-
-    Blocking file I/O - must be run via hass.async_add_executor_job.
-    """
-    if not os.path.exists(backup_dir):
-        return
-    files = glob.glob(os.path.join(backup_dir, "*.backup"))
-    files.sort(key=os.path.getmtime, reverse=True)
-    for file_path in files[keep:]:
-        os.remove(file_path)
+SVC_DELETE_BACKUPS = "delete_backups"
 
 
 @dataclass
@@ -66,10 +56,10 @@ async def async_setup_entry(
 ) -> None:
     """Set up ESPSomfy-RTS update based on a config entry."""
     new_entities = []
-    controller: ESPSomfyController = hass.data[DOMAIN][config_entry.entry_id]
-    v = version_parse(controller.version)
-    # Version comparée en entier : champ par champ, v3.0.0 échouait sur minor >= 3.
-    if v >= version_parse("2.3.0"):
+    controller: ESPSomfyController = config_entry.runtime_data
+    # X.Y.Z only: a dev build (v3.0.0-4d83c77) is not a valid PEP 440 version.
+    v = ESPSomfyAPI.version_rank(controller.version)[0]
+    if v >= (2, 3, 0):
         new_entities.append(
             ESPSomfyButton(
                 controller=controller,
@@ -86,7 +76,7 @@ async def async_setup_entry(
                 ),
             )
         )
-    if v.major >= 1:
+    if v[0] >= 1:
         new_entities.append(
             ESPSomfyButton(
                 controller=controller,
@@ -95,11 +85,27 @@ async def async_setup_entry(
                     translation_key="backup",
                     has_entity_name=True,
                     entity_category=EntityCategory.CONFIG,
-                    device_class=ButtonDeviceClass.IDENTIFY,
+                    device_class=None,
                     events={},
                     action={"apimethod": "create_backup"},
                     features=2,
                     icon="mdi:download",
+                ),
+            )
+        )
+        new_entities.append(
+            ESPSomfyButton(
+                controller=controller,
+                cfg=ESPSomfyButtonDescription(
+                    key="download_backup",
+                    translation_key="download_backup",
+                    has_entity_name=True,
+                    entity_category=EntityCategory.CONFIG,
+                    device_class=None,
+                    events={},
+                    action={"apimethod": "create_backup"},
+                    features=2,
+                    icon="mdi:file-download-outline",
                 ),
             )
         )
@@ -115,6 +121,12 @@ async def async_setup_entry(
         name=SVC_BACKUP,
         schema={},
         func="async_press",
+        required_features=[ESPSomfyRTSEntityFeature.BACKUP],
+    )
+    platform.async_register_entity_service(
+        name=SVC_DELETE_BACKUPS,
+        schema={vol.Optional("keep", default=0): vol.All(vol.Coerce(int), vol.Range(min=0))},
+        func="async_delete_backups",
         required_features=[ESPSomfyRTSEntityFeature.BACKUP],
     )
 
@@ -154,28 +166,52 @@ class ESPSomfyButton(ESPSomfyEntity, ButtonEntity):
             data = self._action["data"]
 
         if "service" in self._action:
-            await self._controller.api.put_command(self._action["service"], data)
+            await self._controller.api.put_command(self._action["service"], data or {})
         elif "apimethod" in self._action:
             method = getattr(self._controller.api, self._action["apimethod"])
-            await method()
+            if await method() is False:
+                raise ota_error("backup_failed", host=self._controller.api.get_host())
+        if self.entity_description.key == "download_backup":
+            await self._async_offer_download()
 
-        # Rotation des 5 sauvegardes
-        if self.entity_description.key == "backup":
-            try:
-                backup_dir = self.hass.config.path(f"ESPSomfyRTS_{self._controller.unique_id}")
+    async def _async_offer_download(self) -> None:
+        path = await self._controller.api.async_backup_path()
+        if path is None:
+            raise ota_error("backup_failed", host=self._controller.api.get_host())
+        name = os.path.basename(path)
+        url = async_sign_path(
+            self.hass,
+            DOWNLOAD_URL.format(entry_id=self._controller.config_entry_id, name=name),
+            DOWNLOAD_VALIDITY,
+        )
+        persistent_notification.async_create(
+            self.hass,
+            await async_translate(
+                self.hass,
+                "backup_download_message",
+                link=f'<a href="{url}" target="_blank" download="{name}">{name}</a>',
+                minutes=int(DOWNLOAD_VALIDITY.total_seconds() // 60),
+            ),
+            title=await async_translate(
+                self.hass, "backup_download_title", device=self._controller.device_name
+            ),
+            notification_id=f"{DOMAIN}_backup_{self._controller.config_entry_id}",
+        )
 
-                await self.hass.async_add_executor_job(_rotate_backups, backup_dir)
-            except Exception:
-                # Un défaut de droits ne doit pas bloquer l'intégration
-                pass
+    async def async_delete_backups(self, keep: int = 0) -> None:
+        """Delete the backup files kept for this device, all but the newest `keep`."""
+        try:
+            await self._controller.api.async_prune_backups(keep)
+        except OSError as e:
+            raise ota_error("backup_delete_failed", error=e) from e
 
     def _handle_coordinator_update(self) -> None:
         """Handle updated data from the coordinator."""
         if self._controller.data.get("event", "") == EVT_CONNECTED:
-            if "connected" in self._controller.data and self._attr_available != bool(
+            if "connected" in self._controller.data and self._available != bool(
                 self._controller.data["connected"]
             ):
-                self._attr_available = bool(self._controller.data["connected"])
+                self._available = bool(self._controller.data["connected"])
                 self.async_write_ha_state()
 
     @property

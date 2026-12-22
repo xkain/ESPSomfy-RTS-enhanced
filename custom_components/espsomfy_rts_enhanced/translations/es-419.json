@@ -1,0 +1,685 @@
+{
+  "config": {
+    "abort": {
+      "no_devices_found": "No se encontraron dispositivos en la red",
+      "single_instance_allowed": "Ya está configurado. Solo se permite una única configuración.",
+      "reauth_successful": "La reautenticación se realizó correctamente",
+      "reconfigure_successful": "Reconfiguración correcta",
+      "wrong_device": "Esta dirección corresponde a otro dispositivo ESPSomfy-RTS",
+      "already_configured": "Este dispositivo ya está configurado",
+      "already_in_progress": "La configuración de este dispositivo ya está en curso",
+      "adopt_origin_gone": "La entrada de la integración original se ha eliminado entretanto: añade la placa de la forma habitual."
+    },
+    "error": {
+      "cannot_connect": "Error al conectar",
+      "discovery_error": "Dispositivo no encontrado",
+      "invalid_host": "Nombre de host o dirección IP no válidos",
+      "unknown": "Error inesperado",
+      "invalid_password": "Nombre de usuario o contraseña no válidos",
+      "invalid_pin": "Código PIN no válido",
+      "login_error": "Credenciales de inicio de sesión no válidas",
+      "too_many_attempts": "Demasiados intentos. Vuelve a intentarlo en {retry_after} segundos.",
+      "invalid_login": "El dispositivo rechazó el inicio de sesión",
+      "adopt_origin_active": "La integración ESPSomfy RTS sigue activa para esta placa.",
+      "adopt_not_approved": "Marca «Apruebo la recuperación» para continuar, o cierra esta ventana para cancelar."
+    },
+    "step": {
+      "confirm": {
+        "data": {
+          "host": "Dirección del host para el dispositivo ESPSomfy-RTS",
+          "username": "Nombre de usuario",
+          "password": "Contraseña",
+          "pin": "Código PIN"
+        },
+        "title": "Configurar ESPSomfy-RTS",
+        "description": "Proporciona las opciones de seguridad configuradas para tu dispositivo"
+      },
+      "user": {
+        "data": {
+          "host": "Dirección del host para el dispositivo ESPSomfy-RTS",
+          "username": "Nombre de usuario",
+          "password": "Contraseña",
+          "pin": "Código PIN"
+        },
+        "description": "Proporciona las opciones de seguridad configuradas para tu dispositivo",
+        "title": "Configurar ESPSomfy-RTS"
+      },
+      "zeroconf_confirm": {
+        "data": {
+          "host": "Dirección del host para el dispositivo ESPSomfy-RTS",
+          "username": "Nombre de usuario",
+          "password": "Contraseña",
+          "pin": "Código PIN"
+        },
+        "description": "¿Quieres añadir {model} con el ID de servidor {server_id} a Home Assistant?",
+        "title": "ESPSomfy-RTS Detectado"
+      },
+      "reauth_confirm": {
+        "data": {
+          "host": "Dirección del host para el dispositivo ESPSomfy-RTS",
+          "username": "Nombre de usuario",
+          "password": "Contraseña",
+          "pin": "Código PIN"
+        },
+        "description": "Este dispositivo requiere autenticación. Introduce el PIN o la contraseña configurados en ESPSomfy-RTS para que Home Assistant pueda conectarse.",
+        "title": "Autenticación de ESPSomfy-RTS"
+      },
+      "reconfigure": {
+        "data": {
+          "host": "Dirección del host para el dispositivo ESPSomfy-RTS",
+          "username": "Nombre de usuario",
+          "password": "Contraseña",
+          "pin": "Código PIN"
+        },
+        "description": "Cambie la dirección del dispositivo o las credenciales definidas en ESPSomfy-RTS.",
+        "title": "Reconfigurar ESPSomfy-RTS"
+      },
+      "adopt_menu": {
+        "title": "Esta placa ya está configurada",
+        "description": "{name} ({host}) ya está gestionada por la integración original ESPSomfy RTS, con {count} entidades.\n\nPuedes recuperar aquí sus entidades, conservando sus nombres, su historial y tus paneles, o añadir la placa por separado, con entidades nuevas.",
+        "menu_options": {
+          "adopt_precondition": "Recuperar sus entidades (verás el detalle y lo aprobarás antes de cualquier cambio)",
+          "add_apart": "Añadirla por separado (entidades nuevas; la integración original no se toca)"
+        }
+      },
+      "adopt_precondition": {
+        "title": "Desactiva primero la integración original",
+        "description": "Home Assistant no mueve una entidad en servicio. Desactiva tú mismo la entrada de {name} en la integración original:\n\n1. Ajustes › Dispositivos y servicios › ESPSomfy RTS\n2. Menú ⋮ de {name} › Desactivar\n\nVuelve aquí y envía. Desactivar no borra nada: las entidades y su historial se quedan hasta tu aprobación."
+      },
+      "adopt_summary": {
+        "title": "Recuperación de {name}",
+        "description": "Esto es lo que va a pasar. Todavía no se ha cambiado nada.\n\n**Entidades recuperadas: {count}** ({domains}), con su nombre mostrado, su historial y su área.\n\n**Automatizaciones y scripts que corregir después:**\n{calls}\n\nEl dominio de las acciones cambia: `espsomfy_rts.` pasa a ser `espsomfy_rts_enhanced.` (mismo nombre de acción). Estas automatizaciones no se modifican; la lista quedará en Reparaciones.\n\n**Sin equivalente aquí:**\n{orphans}",
+        "data": {
+          "adopt_drop_orphans": "Quitar también las entidades sin equivalente",
+          "approve": "Apruebo la recuperación"
+        },
+        "data_description": {
+          "adopt_drop_orphans": "Si no, se quedan en la integración original, no disponibles.",
+          "approve": "Las entidades pasan a ESPSomfy-RTS Enhanced. La integración original sigue instalada, sin entidades: la eliminarás tú mismo."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "ESPSomfy-RTS",
+        "description": "Los equipos, grupos, escenas, programaciones y copias se editan en el panel ESPSomfy RTS. Se abre con el botón de la parte superior de la página de la integración, junto a «Añadir hub», o desde la barra lateral si has añadido allí su entrada.",
+        "data": {
+          "dev_channel": "Canal de desarrollo"
+        },
+        "data_description": {
+          "dev_channel": "Las actualizaciones de firmware también pueden ofrecer la última versión de desarrollo, publicada con cada cambio. Solo para pruebas: una versión así puede ser inestable."
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "reboot": {
+        "name": "Reiniciar"
+      },
+      "backup": {
+        "name": "Copia de seguridad"
+      },
+      "download_backup": {
+        "name": "Descargar copia de seguridad"
+      }
+    },
+    "update": {
+      "firmware": {
+        "name": "Firmware ESP32"
+      }
+    },
+    "binary_sensor": {
+      "sun_sensor": {
+        "name": "Luz solar"
+      },
+      "wind_sensor": {
+        "name": "Viento"
+      }
+    },
+    "sensor": {
+      "remote_rssi": {
+        "name": "Transmisor {index}"
+      },
+      "schedule_next_time": {
+        "name": "{name} ({time}) próxima ejecución"
+      },
+      "host_name": {
+        "name": "Nombre de host"
+      },
+      "chip_model": {
+        "name": "Tipo de chip"
+      },
+      "hardware_profile": {
+        "name": "Perfil de Hardware"
+      },
+      "reset_reason": {
+        "name": "Último reinicio",
+        "state": {
+          "poweron": "Corte de alimentación",
+          "ext": "Botón de reinicio",
+          "sw": "Reinicio solicitado (interfaz o actualización)",
+          "panic": "Error interno",
+          "int_wdt": "Reinicio de seguridad (interrupciones)",
+          "task_wdt": "Reinicio de seguridad (tarea bloqueada)",
+          "wdt": "Reinicio de seguridad",
+          "deepsleep": "Salida de suspensión",
+          "brownout": "Tensión de alimentación insuficiente",
+          "sdio": "Reinicio SDIO",
+          "prevent_time": "Reinicio preventivo (hora fija)",
+          "prevent_heap": "Reinicio preventivo (memoria baja)",
+          "unknown": "Causa desconocida"
+        }
+      },
+      "boot_time": {
+        "name": "Iniciado"
+      },
+      "net_connected_since": {
+        "name": "Red conectada desde"
+      },
+      "conn_type": {
+        "name": "Conexión"
+      },
+      "wifi_sensor": {
+        "name": "Potencia de la señal Wi-Fi"
+      },
+      "wifi_ssid": {
+        "name": "SSID Wi-Fi"
+      },
+      "wifi_channel": {
+        "name": "Canal Wi-Fi"
+      },
+      "eth_speed": {
+        "name": "Velocidad de conexión"
+      },
+      "eth_full_duplex": {
+        "name": "Full Duplex"
+      },
+      "free_memory": {
+        "name": "Memoria libre"
+      },
+      "max_memory": {
+        "name": "Mayor bloque libre"
+      },
+      "min_memory": {
+        "name": "Memoria mínima"
+      },
+      "ip_addresss": {
+        "name": "Dirección IP"
+      },
+      "schedule_last_run": {
+        "name": "{name} ({time}) última ejecución"
+      },
+      "last_backup": {
+        "name": "Última copia de seguridad"
+      }
+    },
+    "switch": {
+      "sun_mode_switch": {
+        "name": "Sensor de sol"
+      },
+      "dry_contact_switch": {
+        "name": "Contacto seco"
+      },
+      "schedule_enabled": {
+        "name": "{name} ({time})"
+      }
+    },
+    "event": {
+      "listener": {
+        "state_attributes": {
+          "event_type": {
+            "name": "Tipo de pulsación",
+            "state": {
+              "up": "Subir",
+              "down": "Bajar",
+              "my": "My",
+              "my_up": "My + Subir",
+              "my_down": "My + Bajar",
+              "up_down": "Subir + Bajar",
+              "my_up_down": "My + Subir + Bajar",
+              "prog": "Prog",
+              "sun_flag": "Sol activado",
+              "flag": "Sol desactivado",
+              "step_up": "Paso arriba",
+              "step_down": "Paso abajo",
+              "toggle": "Alternar",
+              "favorite": "Favorito",
+              "stop": "Parar"
+            }
+          }
+        }
+      }
+    },
+    "cover": {
+      "home": {
+        "name": "Toda la casa"
+      }
+    }
+  },
+  "services": {
+    "open_shade": {
+      "name": "Abrir persiana",
+      "description": "Abre la persiana por completo"
+    },
+    "close_shade": {
+      "name": "Cerrar persiana",
+      "description": "Cierra la persiana por completo"
+    },
+    "stop_shade": {
+      "name": "Detener persiana",
+      "description": "Detiene la persiana en su posición actual"
+    },
+    "set_shade_position": {
+      "name": "Definir posición",
+      "description": "Ajusta la posición de apertura en porcentaje",
+      "fields": {
+        "position": {
+          "name": "Posición",
+          "description": "La posición objetivo de la persiana"
+        }
+      }
+    },
+    "tilt_open": {
+      "name": "Abrir inclinación",
+      "description": "Inclina las lamas a la posición abierta"
+    },
+    "tilt_close": {
+      "name": "Cerrar inclinación",
+      "description": "Inclina las lamas a la posición cerrada"
+    },
+    "set_tilt_position": {
+      "name": "Definir inclinación",
+      "description": "Ajusta la inclinación de las lamas en porcentaje",
+      "fields": {
+        "tilt_position": {
+          "name": "Posición de inclinación",
+          "description": "La inclinación objetivo de las lamas"
+        }
+      }
+    },
+    "set_current_position": {
+      "name": "Forzar posición actual",
+      "description": "Define la posición actual en HA sin accionar el motor",
+      "fields": {
+        "position": {
+          "name": "Posición",
+          "description": "El valor de la posición que se va a guardar"
+        }
+      }
+    },
+    "set_current_tilt_position": {
+      "name": "Forzar inclinación actual",
+      "description": "Define la posición de inclinación actual en HA sin accionar el motor",
+      "fields": {
+        "tilt_position": {
+          "name": "Posición de inclinación",
+          "description": "El valor de la inclinación que se va a guardar"
+        }
+      }
+    },
+    "set_sunny": {
+      "name": "Definir estado de sol",
+      "description": "Envía la orden al motor indicando si hay sol o no",
+      "fields": {
+        "sunny": {
+          "name": "Soleado",
+          "description": "Marcar si está soleado"
+        }
+      }
+    },
+    "set_windy": {
+      "name": "Definir estado de viento",
+      "description": "Envía la orden al motor indicando si hace viento o no",
+      "fields": {
+        "windy": {
+          "name": "Ventoso",
+          "description": "Marcar si hace viento"
+        }
+      }
+    },
+    "send_command": {
+      "name": "Enviar comando RTS",
+      "description": "Envía cualquier comando sin procesar del protocolo RTS",
+      "fields": {
+        "command": {
+          "name": "Comando",
+          "description": "El comando RTS que se va a enviar"
+        },
+        "repeat": {
+          "name": "Repetición",
+          "description": "Número de veces que se repetirá el comando"
+        }
+      }
+    },
+    "send_step_command": {
+      "name": "Enviar comando paso a paso",
+      "description": "Envía un comando de movimiento por pasos",
+      "fields": {
+        "direction": {
+          "name": "Dirección",
+          "description": "La dirección del paso (Arriba / Abajo)"
+        },
+        "step_size": {
+          "name": "Tamaño del paso",
+          "description": "El tamaño del paso (siendo 127 el máximo)"
+        },
+        "repeat": {
+          "name": "Repetición",
+          "description": "Número de veces que se repetirá el comando"
+        }
+      }
+    },
+    "reboot": {
+      "name": "Reiniciar",
+      "description": "Provoca el reinicio del dispositivo ESPSomfy-RTS"
+    },
+    "backup": {
+      "name": "Copia de seguridad",
+      "description": "Inicia una copia de seguridad de la configuración del dispositivo ESPSomfy-RTS"
+    },
+    "set_my_position": {
+      "name": "Definir la posición My",
+      "description": "Lleva el dispositivo a esta posición y la guarda como favorita, como una pulsación larga en My. El mismo valor que la actual la borra.",
+      "fields": {
+        "position": {
+          "name": "Posición favorita",
+          "description": "Posición favorita del dispositivo"
+        },
+        "tilt_position": {
+          "name": "Inclinación favorita",
+          "description": "Inclinación favorita de las lamas"
+        },
+        "learn": {
+          "name": "Ya aprendida por el motor",
+          "description": "El motor ya conoce esta posición y el dispositivo está en ella: guardarla sin enviar nada"
+        }
+      }
+    },
+    "delete_backups": {
+      "name": "Borrar copias de seguridad",
+      "description": "Borra las copias de seguridad del dispositivo guardadas en Home Assistant. El dispositivo no se modifica.",
+      "fields": {
+        "keep": {
+          "name": "Conservar",
+          "description": "Número de copias más recientes que se conservan. 0 las borra todas."
+        }
+      }
+    },
+    "create_schedule": {
+      "name": "Crear una programación",
+      "description": "Crea en el dispositivo una programación para este equipo o grupo. Se ejecuta en el propio dispositivo, sin necesitar Home Assistant.",
+      "fields": {
+        "days": {
+          "name": "Días",
+          "description": "Días en que se ejecuta la programación."
+        },
+        "time_ref": {
+          "name": "Referencia horaria",
+          "description": "Una hora fija, o la salida o puesta del sol."
+        },
+        "time": {
+          "name": "Hora",
+          "description": "Obligatoria para una hora fija."
+        },
+        "offset": {
+          "name": "Desfase",
+          "description": "Minutos antes (negativo) o después de la salida o puesta del sol."
+        },
+        "action": {
+          "name": "Acción",
+          "description": "Lo que hace la programación."
+        },
+        "position": {
+          "name": "Posición",
+          "description": "Posición a alcanzar, 100 = abierto."
+        },
+        "tilt_position": {
+          "name": "Inclinación",
+          "description": "Inclinación a alcanzar, 100 = abierto."
+        },
+        "name": {
+          "name": "Nombre",
+          "description": "Por defecto, el nombre del equipo."
+        },
+        "enabled": {
+          "name": "Activa",
+          "description": "Crear la programación activa."
+        }
+      }
+    },
+    "create_scene_schedule": {
+      "name": "Crear una programación de escena",
+      "description": "Crea en el dispositivo una programación que ejecuta esta escena. Se ejecuta en el propio dispositivo, Home Assistant no necesita estar en marcha.",
+      "fields": {
+        "days": {
+          "name": "Días",
+          "description": "Días en que se ejecuta la programación."
+        },
+        "time_ref": {
+          "name": "Referencia horaria",
+          "description": "Una hora fija, o la salida o puesta del sol."
+        },
+        "time": {
+          "name": "Hora",
+          "description": "Obligatoria para una hora fija."
+        },
+        "offset": {
+          "name": "Desfase",
+          "description": "Minutos antes (negativo) o después de la salida o puesta del sol."
+        },
+        "name": {
+          "name": "Nombre",
+          "description": "Por defecto, el nombre de la escena."
+        },
+        "enabled": {
+          "name": "Activa",
+          "description": "Crear la programación activa."
+        }
+      }
+    },
+    "delete_schedule": {
+      "name": "Eliminar la programación",
+      "description": "Elimina la programación en el dispositivo. Seleccione el interruptor de la programación."
+    }
+  },
+  "exceptions": {
+    "schedule_time_sunrise": {
+      "message": "Amanecer"
+    },
+    "schedule_time_sunset": {
+      "message": "Atardecer"
+    },
+    "release_notes_firmware_banner": {
+      "message": "> **Nota:** esto actualiza el firmware de tu placa controladora ESP32 — un proyecto independiente de la integración de Home Assistant *ESPSomfy-RTS-enhanced* instalada mediante HACS. Sus números de versión son independientes."
+    },
+    "release_notes_no_description": {
+      "message": "No hay descripción disponible."
+    },
+    "release_notes_fetch_error_status": {
+      "message": "No se pudieron cargar las notas de la versión (código de GitHub: {status})"
+    },
+    "release_notes_fetch_error_exception": {
+      "message": "Error al obtener las notas de la versión."
+    },
+    "ota_no_image": {
+      "message": "No hay imagen {version} para el dispositivo {board} (tabla de particiones {layout})"
+    },
+    "ota_download_http": {
+      "message": "Error al descargar el firmware: HTTP {status}"
+    },
+    "ota_download_truncated": {
+      "message": "Descarga del firmware incompleta: {received}/{expected} bytes"
+    },
+    "ota_download_checksum": {
+      "message": "El firmware descargado no coincide con su suma de verificación publicada"
+    },
+    "ota_device_unreachable": {
+      "message": "Dispositivo inaccesible en {host}"
+    },
+    "ota_upload_interrupted": {
+      "message": "Envío del firmware a {host} interrumpido: {error}"
+    },
+    "ota_device_refused": {
+      "message": "El dispositivo rechazó el firmware (HTTP {status}): {desc}"
+    },
+    "ota_install_mode_missing": {
+      "message": "Falta el firmware de rescate en el dispositivo {host}: reinstálelo con el botón Reinstalar del mosaico Espacio de los firmwares"
+    },
+    "ota_install_mode_timeout": {
+      "message": "El dispositivo {host} no respondió en el firmware de rescate; vuelve solo a su firmware principal al cabo de 10 minutos"
+    },
+    "ota_no_answer": {
+      "message": "El dispositivo no respondió en los 3 minutos siguientes a la actualización; compruébelo en {host}"
+    },
+    "ota_rolled_back": {
+      "message": "El dispositivo se reinició con {running} en lugar de {version} (¿vuelta a la versión anterior?)"
+    },
+    "ota_backup_failed": {
+      "message": "Error en la copia de seguridad de la configuración, actualización cancelada"
+    },
+    "ota_no_version": {
+      "message": "No hay ninguna versión de firmware para instalar"
+    },
+    "ota_failed": {
+      "message": "Error en la actualización del firmware: {error}"
+    },
+    "device_unreachable": {
+      "message": "Dispositivo inaccesible en {host}"
+    },
+    "command_failed": {
+      "message": "El dispositivo rechazó {command} (HTTP {status}): {error}"
+    },
+    "command_unauthorized": {
+      "message": "El dispositivo rechazó {command}: vuelva a introducir el PIN o la contraseña en la integración"
+    },
+    "backup_failed": {
+      "message": "Error al guardar la configuración de {host}"
+    },
+    "not_supported_for_group": {
+      "message": "Esta acción no se aplica a un grupo"
+    },
+    "backup_delete_failed": {
+      "message": "No se pudieron borrar las copias de seguridad: {error}"
+    },
+    "backup_download_title": {
+      "message": "Copia de seguridad de {device}"
+    },
+    "backup_download_message": {
+      "message": "Descargar: {link}. El enlace es válido durante {minutes} minutos; el archivo se restaura desde la interfaz del dispositivo."
+    },
+    "schedule_needs_time": {
+      "message": "Una programación a hora fija necesita una hora."
+    },
+    "schedule_needs_position": {
+      "message": "Ir a una posición necesita una posición."
+    },
+    "schedule_needs_tilt": {
+      "message": "Solo inclinación necesita una inclinación."
+    },
+    "schedule_mixed_group": {
+      "message": "Este grupo mezcla miembros invertidos y normales: el dispositivo les enviaría el mismo valor. Cree una programación por equipo."
+    },
+    "schedules_unsupported": {
+      "message": "Este firmware no permite gestionar programaciones desde Home Assistant."
+    },
+    "my_learn_unsupported": {
+      "message": "Este firmware mueve el equipo para guardar su posición My: vuelva a ejecutar la acción sin «Ya aprendida por el motor»."
+    },
+    "not_a_schedule": {
+      "message": "{entity_id} no es una programación."
+    },
+    "schedule_needs_target": {
+      "message": "Elija un equipo o un grupo."
+    },
+    "schedule_needs_days": {
+      "message": "Elija al menos un día."
+    },
+    "name_too_long": {
+      "message": "El dispositivo guarda {max} caracteres como máximo; una letra con tilde cuenta como dos."
+    },
+    "registry_sync_title": {
+      "message": "ESPSomfy-RTS"
+    },
+    "registry_not_sent": {
+      "message": "El dispositivo no aplicó el cambio de « {name} »: no estaba accesible o lo rechazó. El cambio solo existe en Home Assistant."
+    },
+    "adopt_origin_active": {
+      "message": "La entrada {name} de la integración original vuelve a estar activa: desactívala para terminar la recuperación."
+    },
+    "ota_v3_usb": {
+      "message": "La versión {version} no se puede instalar desde la v2 mediante una actualización en línea: instálala por cable USB con el instalador web ({installer})."
+    }
+  },
+  "selector": {
+    "schedule_days": {
+      "options": {
+        "mon": "Lunes",
+        "tue": "Martes",
+        "wed": "Miércoles",
+        "thu": "Jueves",
+        "fri": "Viernes",
+        "sat": "Sábado",
+        "sun": "Domingo"
+      }
+    },
+    "schedule_time_ref": {
+      "options": {
+        "clock": "Hora fija",
+        "sunrise": "Salida del sol",
+        "sunset": "Puesta del sol"
+      }
+    },
+    "schedule_action": {
+      "options": {
+        "position": "Ir a una posición",
+        "my": "Ir a la posición favorita (My)",
+        "tilt_only": "Solo inclinación"
+      }
+    }
+  },
+  "issues": {
+    "finish_adoption": {
+      "title": "Terminar la recuperación de {name}",
+      "description": "Las entidades de {name} se han recuperado. Queda:\n\n1. Corregir estas automatizaciones y scripts: sustituye `espsomfy_rts.` por `espsomfy_rts_enhanced.` (mismo nombre de acción) y vuelve a elegir las acciones de dispositivo.\n{calls}\n2. Eliminar la entrada original, ahora vacía: Ajustes › Dispositivos y servicios › ESPSomfy RTS › ⋮ › Eliminar.\n3. Desinstalar la integración original en HACS, si no volverá a proponer la placa.\n\nEste mensaje desaparece solo cuando todo esté hecho."
+    },
+    "origin_firmware": {
+      "title": "{name} funciona con el firmware original {version}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name} funciona con el firmware original {version}",
+            "description": "Este dispositivo no puede recibir las versiones actuales mediante una actualización en línea: solo consulta el repositorio original. El cambio se hace con una instalación completa por USB, que **borra su memoria** (consulte la [guía de instalación]({guide})).\n\nAntes, guarde una copia de seguridad: contiene sus equipos, sus mandos y los **códigos variables**, sin los cuales los motores dejarían de responder.\n\nLa integración sigue funcionando con {version}; no hay prisa. Al enviar se guarda una copia de seguridad en Home Assistant."
+          }
+        },
+        "error": {
+          "backup_failed": "La copia de seguridad ha fallado: el dispositivo no respondió o la rechazó."
+        },
+        "abort": {
+          "backup_done": "Copia de seguridad guardada en Home Assistant.\n\nDescárguela: {link} (enlace válido durante {minutes} minutos).\n\nLuego siga la [guía de instalación]({guide}): copia de seguridad (hecha), flashear, restaurar. Tras restaurar, compruebe los pines de la radio: una copia anterior a la v2.5.0 no los restaura correctamente.",
+          "device_unavailable": "El dispositivo no está cargado en Home Assistant en este momento. Vuelva a intentarlo cuando esté accesible."
+        }
+      }
+    },
+    "v3_usb_required": {
+      "title": "{name}: la v3 se instala por cable USB",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name}: la v3 se instala por cable USB",
+            "description": "La versión {latest} está disponible, pero no se puede instalar desde {version} mediante una actualización en línea: su tabla de particiones es distinta. El paso se hace por cable USB con el [instalador web]({installer}) (consulta la [guía de migración]({guide})).\n\nAntes, guarde una copia de seguridad: contiene sus equipos, sus mandos y los **códigos variables**, sin los cuales los motores dejarían de responder.\n\nLa integración sigue funcionando con {version}; no hay prisa. Al enviar se guarda una copia de seguridad en Home Assistant."
+          }
+        },
+        "error": {
+          "backup_failed": "La copia de seguridad ha fallado: el dispositivo no respondió o la rechazó."
+        },
+        "abort": {
+          "backup_done": "Copia de seguridad guardada en Home Assistant.\n\nDescárguela: {link} (enlace válido durante {minutes} minutos).\n\nDespués, abre el [instalador web]({installer}): flashea la v3 por cable USB y luego restaura esta copia (consulta la [guía de migración]({guide})).",
+          "device_unavailable": "El dispositivo no está cargado en Home Assistant en este momento. Vuelva a intentarlo cuando esté accesible."
+        }
+      }
+    }
+  }
+}

@@ -3,41 +3,56 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime
+from collections.abc import Callable
+from datetime import datetime, timedelta
+import gzip
+import hashlib
 import json
 import logging
 import os
-import threading
-from threading import Timer
+import re
+import secrets
+import time
 from typing import Any
 from urllib.parse import quote
 
-import aiofiles
 import aiohttp
-from packaging.version import InvalidVersion, parse as version_parse
-import websocket
+from yarl import URL
 
-from homeassistant.components.cover import CoverDeviceClass, CoverEntityFeature
-from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PIN, CONF_USERNAME, Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry
+from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PIN, CONF_USERNAME
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import (
-    aiohttp_client,
     device_registry as dr,
     entity_registry as er,
+    issue_registry as ir,
 )
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.event import async_call_later, async_track_time_change
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    NAME_MAX_BYTES,
+    BACKUP_DAYS,
+    BACKUP_KEEP,
     API_DISCOVERY,
     API_GROUPCOMMAND,
     API_GROUPS,
+    API_HOMECOMMAND,
     API_LOGIN,
     API_SAVESCHEDULE,
+    API_ADDSCHEDULE,
+    API_DELETESCHEDULE,
+    API_SAVEGROUP,
+    API_SAVESHADE,
     API_SCHEDULES,
+    API_SCENES,
+    API_APPLYSCENE,
+    API_SETMYPOSITION,
     API_SETPOSITIONS,
     API_SETSENSOR,
     API_SHADECOMMAND,
@@ -47,200 +62,221 @@ from .const import (
     EVT_CONNECTED,
     EVT_ETHERNET,
     EVT_FWSTATUS,
+    EVT_GROUPADDED,
+    EVT_GROUPREMOVED,
     EVT_GROUPSTATE,
+    EVT_LISTENER,
+    EVT_LOGINCONTEXT,
     EVT_MEMSTATUS,
     EVT_SCHEDULEREMOVED,
     EVT_SCHEDULESTATE,
+    EVT_SCENEPROGRESS,
+    EVT_SCENEREMOVED,
+    EVT_SCENESTATE,
     EVT_SHADEADDED,
     EVT_SHADECOMMAND,
     EVT_SHADEREMOVED,
     EVT_SHADESTATE,
     EVT_UPDPROGRESS,
     EVT_WIFISTRENGTH,
-    PLATFORMS,
+    FW_PAGES_ROOT,
+    FW_RAW_ROOT,
+    FW_V2_REPO,
+    ISSUE_ORIGIN_FIRMWARE,
+    ISSUE_V3_USB,
+    OTA_CATALOG_URL,
+    SIGNAL_PANEL,
+    SIGNAL_PANEL_SCENE,
 )
 
 _LOGGER = logging.getLogger(__name__)
-logging.getLogger("websocket").setLevel(logging.CRITICAL)
+
+# Default REST timeout: without it, aiohttp waits 5 minutes for a silent device.
+API_TIMEOUT = aiohttp.ClientTimeout(total=15)
+BACKUP_TIMEOUT = aiohttp.ClientTimeout(total=60)
+RELEASES_TIMEOUT = aiohttp.ClientTimeout(total=30)
+# How long a scheduled backup waits out a movement, an update or an outage.
+BACKUP_RETRY = 120
+BACKUP_BUSY_TRIES = 3
+BACKUP_BUSY_WAIT = 2
+BACKUP_DEFER_MAX = timedelta(hours=1)
+
+# Events that change the entity list: the entry is reloaded to follow them.
+RESYNC_EVENTS = (
+    EVT_SHADEADDED,
+    EVT_SHADEREMOVED,
+    EVT_GROUPADDED,
+    EVT_GROUPREMOVED,
+    EVT_SCHEDULEREMOVED,
+    EVT_SCENEREMOVED,
+)
+RESYNC_DELAY = 5
+PANEL_EVENTS = (
+    *RESYNC_EVENTS,
+    EVT_GROUPSTATE,
+    EVT_SCHEDULESTATE,
+    EVT_FWSTATUS,
+    EVT_CONNECTED,
+)
 
 
-class SocketListener(threading.Thread):
-    """A listener of sockets."""
+class SocketListener:
+    """Listen to the device's socket on the Home Assistant event loop.
+
+    The device sends the raw text "Connected" once the handshake is accepted, then
+    socket.io-like frames "42[<event>,<json>]". Under a PIN a stale or missing key is
+    refused with a 401 at the handshake (v3), or lets the socket open and closes it
+    without ever sending "Connected" (older firmware): `auth_rejects` counts both.
+    """
 
     def __init__(
-        self, hass: HomeAssistant, url, onpacket, onopen, onclose, onerror
+        self,
+        hass: HomeAssistant,
+        session: aiohttp.ClientSession,
+        url: Callable[[], str],
+        onpacket: Callable[[dict], None],
+        onopen: Callable[[], None],
+        onclose: Callable[[], None],
+        onerror: Callable[[Exception], None],
     ) -> None:
-        """Initialize a new socket listener.
-
-        `url` may be a string or a callable returning one. It is a callable here so that
-        every reconnection re-reads it: the handshake carries the api key as a query
-        parameter, and that key is HMAC(secret, "<credentials>:<client IP>"). A key frozen
-        at construction goes stale the moment the PIN changes on the device -- which also
-        revokes the open sessions -- or Home Assistant's DHCP lease moves. The reconnect
-        loop then retried for ever with a dead key, silently, until the config entry was
-        reloaded.
-        """
-        super().__init__()
+        """Initialize a new socket listener."""
+        self.hass = hass
+        self._session = session
+        # Called on every attempt: the key (HMAC of PIN + IP) may have changed meanwhile.
         self._url = url
         self.onpacket = onpacket
         self.onopen = onopen
         self.onclose = onclose
         self.onerror = onerror
         self.connected = False
-        self.main_loop = None
-        self.ws_app = None
-        self.hass = hass
-        self._should_stop = False
-        self.filter = None
-        self.running_future = None
+        self.filter: list[str] | None = None
         self.reconnects = 0
-        self._connect_timer = None
+        self.auth_rejects = 0
+        self._should_stop = False
+        self._task: asyncio.Task | None = None
+        self._ws: aiohttp.ClientWebSocketResponse | None = None
 
-    @property
-    def url(self) -> str:
-        """Resolve the socket url, freshly, at each connection attempt."""
-        return self._url() if callable(self._url) else self._url
+    def set_filter(self, arr: list[str]) -> None:
+        """Only these events reach onpacket."""
+        self.filter = list(arr)
 
-    def __enter__(self):
-        """Start the thread."""
-        self.start()
-
-    def __exit__(self, exc_type, exc_val, exc_tb):
-        """Stop and join the thread."""
-        self.stop()
-
-    def stop(self):
-        """Cancel event stream and join the thread."""
-        _LOGGER.debug("Stopping event thread")
-        self._should_stop = True
-        if self.ws_app:  # and self.connected:
-            self.ws_app.close()
-
-        _LOGGER.debug("Joining event thread")
-        if self.is_alive():
-            self.join()
-        _LOGGER.debug("Event thread joined")
-
-    async def connect(self):
-        """Start up the web socket."""
-        self.main_loop = asyncio.get_event_loop()
-        self.ws_app = websocket.WebSocketApp(
-            self.url,
-            on_message=self.ws_onmessage,
-            on_error=self.ws_onerror,
-            on_close=self.ws_onclose,
-            on_open=self.ws_onopen,
-            keep_running=True,
+    async def connect(self) -> None:
+        """Start the connection loop in the background."""
+        self._should_stop = False
+        self._task = self.hass.async_create_background_task(
+            self._run(), f"{DOMAIN} socket"
         )
-        self.main_loop.run_in_executor(None, self.ws_begin)
 
-    def reconnect(self):
-        """Reconnect to the web socket."""
-        if self._connect_timer is not None:
-            self._connect_timer.cancel()
-        self.reconnects = self.reconnects + 1
-        self.main_loop = asyncio.get_event_loop()
-        try:
-            self.ws_app = websocket.WebSocketApp(
-                self.url,
-                on_message=self.ws_onmessage,
-                on_error=self.ws_onerror,
-                on_close=self.ws_onclose,
-                on_open=self.ws_onopen,
-                keep_running=True,
-            )
-            self.main_loop.run_in_executor(None, self.ws_begin)
-            self._connect_timer = None
+    async def close(self) -> None:
+        """Stop the loop and close the socket."""
+        self._should_stop = True
+        if self._ws is not None and not self._ws.closed:
+            await self._ws.close()
+        if self._task is not None:
+            self._task.cancel()
+            try:
+                await self._task
+            except (asyncio.CancelledError, Exception):  # noqa: BLE001
+                pass
+            self._task = None
+
+    async def _run(self) -> None:
+        while not self._should_stop:
+            established = False
+            opened = False
+            rejected = False
+            try:
+                self._ws = await asyncio.wait_for(
+                    self._session.ws_connect(self._url(), heartbeat=20, autoping=True),
+                    timeout=15,
+                )
+                opened = True
+                async for msg in self._ws:
+                    if msg.type == aiohttp.WSMsgType.TEXT:
+                        if self._handle(msg.data):
+                            established = True
+                    elif msg.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.ERROR):
+                        break
+            except asyncio.CancelledError:
+                raise
+            except aiohttp.WSServerHandshakeError as err:
+                _LOGGER.debug("ESPSomfy-RTS socket error: %s", err)
+                rejected = err.status == 401
+                if not rejected:
+                    self.onerror(err)
+            except Exception as err:  # noqa: BLE001
+                # Device off, connection refused, timeout: nothing exceptional here.
+                _LOGGER.debug("ESPSomfy-RTS socket error: %s", err)
+                self.onerror(err)
+            finally:
+                if self._ws is not None and not self._ws.closed:
+                    await self._ws.close()
+                self._ws = None
+                self.connected = False
+            if self._should_stop:
+                return
+            if rejected or (opened and not established):
+                self.auth_rejects += 1
+            if opened or rejected:
+                self.onclose()
+            # Quick retry after a real session (device reboot); otherwise a growing delay, capped at
+            # one minute.
+            self.reconnects += 1
+            delay = 1 if established else min(5 * self.reconnects, 60)
+            await asyncio.sleep(delay)
+
+    def _handle(self, message: str) -> bool:
+        """Dispatch one text frame. Return True for the "Connected" greeting."""
+        if message.lower() == "connected":
+            self.reconnects = 0
+            self.auth_rejects = 0
             self.connected = True
-
-        except websocket.WebSocketAddressException:
-            self._connect_timer = Timer(
-                min(10 * self.reconnects / 2, 20), self.reconnect
-            )
-            self._connect_timer.start()
-        except websocket.WebSocketTimeoutException:
-            self._connect_timer = Timer(
-                min(10 * self.reconnects / 2, 20), self.reconnect
-            )
-            self._connect_timer.start()
-        except websocket.WebSocketConnectionClosedException:
-            self._connect_timer = Timer(
-                min(10 * self.reconnects / 2, 20), self.reconnect
-            )
-            self._connect_timer.start()
-
-    def set_filter(self, arr: Any) -> None:
-        """Filter for the events."""
-        self.filter = arr.copy()
-
-    def close(self) -> None:
-        """Synonym for stop."""
-        self.stop()
-
-    def ws_begin(self) -> None:
-        """Begin the socket."""
-        self.running_future = self.ws_app.run_forever(ping_interval=20, ping_timeout=15)
-        # print("Fell out of run_runforever")
-        if not self._should_stop:
-            self.hass.loop.call_soon_threadsafe(self.reconnect)
-
-    def ws_onerror(self, wsapp, exception):
-        """Socket error."""
-        # print(f"We have an error {exception}")
-        self.hass.loop.call_soon_threadsafe(self.onerror, exception)
-
-    def ws_onclose(self, wsapp, status, msg):
-        """Socket closed."""
-        # print(f"The socket was closed {status}")
-        self.connected = False
-        if not self._should_stop:
-            self.hass.loop.call_soon_threadsafe(self.onclose)
-
-    def ws_onopen(self, wsapp):
-        """Open the socket."""
-        self.connected = True
-        self.hass.loop.call_soon_threadsafe(self.onopen)
-
-    def ws_onmessage(self, wsapp, message: str):
-        """Process the incoming message."""
+            self.onopen()
+            return True
+        if not message.startswith("42["):
+            return False
+        ndx = message.find(",")
+        if ndx < 0:
+            return False
+        event = message[3:ndx]
+        if self.filter and event not in self.filter:
+            return False
         try:
-            if message is None:
-                _LOGGER.debug("Got an empty socket payload")
-            elif message.startswith("42["):
-                ndx = message.find(",")
-                event = message[3:ndx]
-                if not self.filter or event in self.filter:
-                    payload = message[ndx + 1 : -1]
-                    # print(f"Event:{event} Payload:{payload}")
-                    data = json.loads(payload)
-                    data["event"] = event
-                    self.hass.loop.call_soon_threadsafe(self.onpacket, data)
-            elif message.lower() == "connected":
-                self.reconnects = 0
-                self.connected = True
-        except Exception as e:
-            _LOGGER.debug(e.message)
-            raise
+            data = json.loads(message[ndx + 1 : -1])
+        except ValueError:
+            _LOGGER.debug("ESPSomfy-RTS: unparseable %s payload: %s", event, message)
+            return False
+        if not isinstance(data, dict):
+            return False
+        data["event"] = event
+        try:
+            self.onpacket(data)
+        except Exception:  # noqa: BLE001
+            # An unexpected packet must not close the socket.
+            _LOGGER.exception("ESPSomfy-RTS: error while handling %s", event)
+        return False
 
 
 class ESPSomfyController(DataUpdateCoordinator):
     """Data coordinator/controller for receiving from espsomfy_RTS."""
 
-    def __init__(self, config_entry_id, hass: HomeAssistant, api: ESPSomfyAPI) -> None:
+    def __init__(self, entry: ConfigEntry, hass: HomeAssistant, api: ESPSomfyAPI) -> None:
         """Initialize data coordinator."""
-        super().__init__(
-            hass,
-            _LOGGER,
-            # Name of the data. For logging purposes.
-            name=DOMAIN,
-            # The setting below is only for polling.
-            # update_interval=timedelta(seconds=5),
-        )
-        self.config_entry_id = config_entry_id
+        super().__init__(hass, _LOGGER, config_entry=entry, name=DOMAIN)
+        self.config_entry_id = entry.entry_id
         self.api = api
-        self.ws_listener = None
-        # Un seul renouvellement de clé par série d'échecs, réarmé à la réouverture.
+        self.ws_listener: SocketListener | None = None
+        # One key renewal per run of failures, re-armed when the socket reopens.
         self._reauth_tried = False
+        self._reauth_requested = False
+        self._resync_unsub: CALLBACK_TYPE | None = None
+        # Callback set by the event platform to create heard remotes on the fly.
+        self.listener_handler: Callable[[dict], None] | None = None
+        self._backup_auto = False
+        self._backup_days: list[str] = []
+        self._backup_at = "03:00"
+        self._backup_unsub: CALLBACK_TYPE | None = None
+        self._backup_retry: CALLBACK_TYPE | None = None
 
     @property
     def device_name(self) -> str:
@@ -273,6 +309,55 @@ class ESPSomfyController(DataUpdateCoordinator):
         return self.api.latest_version
 
     @property
+    def v3_needs_usb(self) -> bool:
+        """True when a v2 device is offered a v3, whose partition table only a USB install brings."""
+        return self.v3_target_needs_usb(self.latest_version)
+
+    def v3_target_needs_usb(self, target: str | None) -> bool:
+        """True when installing target would cross from v2 to v3."""
+        if self.relay_ota or not target:
+            return False
+        current = ESPSomfyAPI.version_rank(self.version)[0]
+        return current != (0, 0, 0) and current[0] < 3 and ESPSomfyAPI.version_rank(target)[0][0] >= 3
+
+    @callback
+    def update_origin_firmware_issue(self) -> None:
+        """Offer a backup while the device runs the original firmware, which cannot update online."""
+        v3_issue_id = f"{ISSUE_V3_USB}_{self.config_entry_id}"
+        if self.v3_needs_usb:
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                v3_issue_id,
+                is_fixable=True,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key=ISSUE_V3_USB,
+                translation_placeholders={
+                    "name": self.device_name,
+                    "version": self.version,
+                    "latest": str(self.latest_version),
+                },
+                data={"entry_id": self.config_entry_id},
+            )
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, v3_issue_id)
+        issue_id = f"{ISSUE_ORIGIN_FIRMWARE}_{self.config_entry_id}"
+        rank = ESPSomfyAPI.version_rank(self.version)[0]
+        if rank == (0, 0, 0) or rank >= (2, 5, 0):
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=True,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=ISSUE_ORIGIN_FIRMWARE,
+            translation_placeholders={"name": self.device_name, "version": self.version},
+            data={"entry_id": self.config_entry_id},
+        )
+
+    @property
     def check_for_update(self) -> bool:
         """Indicate whether the firmware should check for updates."""
         return self.api.check_for_update
@@ -289,16 +374,18 @@ class ESPSomfyController(DataUpdateCoordinator):
 
     async def ws_close(self) -> None:
         """Close the tasks and sockets."""
+        self._cancel_resync()
         if self.ws_listener is not None:
-            self.ws_listener.close()
+            await self.ws_listener.close()
+            self.ws_listener = None
 
     async def ws_connect(self):
         """Connect to WebSocket."""
         if self.ws_listener is not None:
-            self.ws_listener.close()
+            await self.ws_listener.close()
         self.ws_listener = SocketListener(
             self.hass,
-            # La méthode, pas son résultat : rappelée à chaque reconnexion.
+            self.api.session,
             self.api.get_sock_url,
             self.ws_onpacket,
             self.ws_onopen,
@@ -307,12 +394,13 @@ class ESPSomfyController(DataUpdateCoordinator):
         )
         self.ws_listener.set_filter(
             [
-                EVT_CONNECTED,
                 EVT_SHADEADDED,
                 EVT_SHADEREMOVED,
                 EVT_SHADESTATE,
                 EVT_SHADECOMMAND,
                 EVT_GROUPSTATE,
+                EVT_GROUPADDED,
+                EVT_GROUPREMOVED,
                 EVT_FWSTATUS,
                 EVT_UPDPROGRESS,
                 EVT_WIFISTRENGTH,
@@ -320,6 +408,10 @@ class ESPSomfyController(DataUpdateCoordinator):
                 EVT_MEMSTATUS,
                 EVT_SCHEDULESTATE,
                 EVT_SCHEDULEREMOVED,
+                EVT_SCENESTATE,
+                EVT_SCENEREMOVED,
+                EVT_SCENEPROGRESS,
+                EVT_LISTENER,
             ]
         )
         await self.ws_listener.connect()
@@ -328,148 +420,275 @@ class ESPSomfyController(DataUpdateCoordinator):
         """Create a backup of the configuration and stores it in HA."""
         return await self.api.create_backup()
 
-    async def update_firmware(self, version) -> bool:
+    @property
+    def backup_schedule(self) -> dict[str, Any]:
+        """The scheduled backup settings, and when it runs next."""
+        nxt = self.next_backup()
+        return {
+            "auto": self._backup_auto,
+            "days": self._backup_days,
+            "at": self._backup_at,
+            "next": nxt.isoformat() if nxt else None,
+        }
+
+    def arm_backup_schedule(self, auto: bool, days: list[str], at: str) -> None:
+        """Save the configuration on the chosen days at `at`, Home Assistant's local time."""
+        self.disarm_backup_schedule()
+        self._backup_auto = auto
+        self._backup_days = [d for d in BACKUP_DAYS if d in days]
+        self._backup_at = at
+        if not auto or not self._backup_days:
+            return
+        hour, minute = (int(x) for x in at.split(":"))
+
+        @callback
+        def _run(now: datetime) -> None:
+            if BACKUP_DAYS[dt_util.as_local(now).isoweekday() % 7] in self._backup_days:
+                self.config_entry.async_create_task(
+                    self.hass, self._try_backup(dt_util.utcnow() + BACKUP_DEFER_MAX), "backup"
+                )
+
+        self._backup_unsub = async_track_time_change(
+            self.hass, _run, hour=hour, minute=minute, second=0
+        )
+
+    @callback
+    def disarm_backup_schedule(self) -> None:
+        """Stop the scheduled backup, and any attempt waiting to run."""
+        for unsub in (self._backup_unsub, self._backup_retry):
+            if unsub is not None:
+                unsub()
+        self._backup_unsub = self._backup_retry = None
+
+    def next_backup(self) -> datetime | None:
+        """When the next scheduled backup runs, or None."""
+        if not self._backup_auto or not self._backup_days:
+            return None
+        hour, minute = (int(x) for x in self._backup_at.split(":"))
+        now = dt_util.now()
+        t = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+        if t <= now:
+            t += timedelta(days=1)
+        while BACKUP_DAYS[t.isoweekday() % 7] not in self._backup_days:
+            t += timedelta(days=1)
+        return t
+
+    def backup_blocker(self) -> str | None:
+        """Why a scheduled backup must wait, or None."""
+        if not (self.ws_listener and self.ws_listener.connected):
+            return "offline"
+        ent_reg = er.async_get(self.hass)
+        for ent in er.async_entries_for_config_entry(ent_reg, self.config_entry_id):
+            state = self.hass.states.get(ent.entity_id)
+            if state is None:
+                continue
+            if ent.domain == "cover" and state.state in ("opening", "closing"):
+                return "movement"
+            if ent.domain == "update" and state.attributes.get("in_progress"):
+                return "update"
+        return None
+
+    async def _try_backup(self, deadline: datetime) -> None:
+        self._backup_retry = None
+        blocker = self.backup_blocker()
+        if blocker is None and await self.create_backup():
+            return
+        if dt_util.utcnow() >= deadline:
+            _LOGGER.warning(
+                "ESPSomfy-RTS: scheduled backup of %s given up after an hour (%s)",
+                self.device_name,
+                blocker or "refused by the device",
+            )
+            return
+        _LOGGER.debug("ESPSomfy-RTS: scheduled backup deferred (%s)", blocker or "refused")
+
+        @callback
+        def _again(_now: datetime) -> None:
+            self._backup_retry = None
+            self.config_entry.async_create_task(self.hass, self._try_backup(deadline), "backup")
+
+        self._backup_retry = async_call_later(self.hass, BACKUP_RETRY, _again)
+
+    async def update_firmware(
+        self, version, on_progress: Callable[[int], None] | None = None
+    ) -> bool:
         """Start the firmware update process."""
-        return await self.api.update_firmware(version)
+        return await self.api.update_firmware(version, on_progress)
+
+    @property
+    def relay_ota(self) -> bool:
+        """True when the firmware expects the image to be pushed to it."""
+        return self.api.relay_ota
+
+    async def refresh_catalog(self, force: bool = False) -> None:
+        """Re-read the published firmware catalog."""
+        await self.api.refresh_catalog(force)
 
     async def fetch_release_notes(self, version: str) -> str | None:
-        """Passerelle pour récupérer les notes de version."""
+        """Fetch the release notes."""
         return await self.api.fetch_release_notes(version)
 
+    async def check_releases(self) -> bool:
+        """Have firmware that downloads its own updates ask GitHub now."""
+        return await self.api.check_releases()
 
-    async def set_host(self, host) -> None:
-        """Set a host name and reloads the sockets if the host has changed."""
-        if self.api.get_host() != host:
-            # Tear down the socket
-            self.api.set_host(host)
-            self.ws_connect()
+    @callback
+    def _schedule_resync(self, reason: str) -> None:
+        """Reload the entry shortly, so entities follow what changed on the device.
 
-    def ensure_group_configured(self, data):
-        """Ensure the group exists on Home Assistant."""
-        uuid = f"{self.unique_id}_group{data['groupId']}"
-        entities = er.async_get(self.hass)
+        Debounced: deleting a schedule from the device's UI can emit several events in a row.
+        """
+        _LOGGER.debug("ESPSomfy-RTS: %s, reloading the entry", reason)
+        self._cancel_resync()
 
-        for entity in er.async_entries_for_config_entry(entities, self.config_entry_id):
-            if entity.unique_id == uuid:
-                return
+        @callback
+        def _reload(_now=None) -> None:
+            self._resync_unsub = None
+            self.hass.config_entries.async_schedule_reload(self.config_entry_id)
 
-        dev_features = (
-            CoverEntityFeature.OPEN | CoverEntityFeature.CLOSE | CoverEntityFeature.STOP
+        self._resync_unsub = self.hass.loop.call_later(RESYNC_DELAY, _reload).cancel
+
+    def _cancel_resync(self) -> None:
+        if self._resync_unsub is not None:
+            self._resync_unsub()
+            self._resync_unsub = None
+
+    @callback
+    def _sync_device_name(self, identifier: str, name: str | None) -> None:
+        """Follow a rename done in the device's UI, unless the user renamed it in HA."""
+        if not name:
+            return
+        dev_registry = dr.async_get(self.hass)
+        dev = dev_registry.async_get_device_by_identifier(
+            (DOMAIN, identifier), self.config_entry_id
         )
-        dev_class = CoverDeviceClass.SHADE
+        if dev is not None and dev.name != name:
+            dev_registry.async_update_device(dev.id, name=name)
 
-        # Pas de device_id forcé : HA crée l'appareil depuis le DeviceInfo.
-        entities.async_get_or_create(
-            domain=DOMAIN,
-            platform=Platform.COVER,
-            original_device_class=dev_class,
-            unique_id=uuid,
-            original_name=data["name"],
-            suggested_object_id=f"{str(data['name']).lower().replace(' ', '_')}",
-            supported_features=dev_features,
-        )
-
-    def ensure_shade_configured(self, data):
-        """Ensure the shade exists on Home Assistant."""
-        uuid = f"{self.unique_id}_{data['shadeId']}"
-        entities = er.async_get(self.hass)
-
-        for entity in er.async_entries_for_config_entry(entities, self.config_entry_id):
-            if entity.unique_id == uuid:
-                return
-
-        dev_features = (
-            CoverEntityFeature.OPEN
-            | CoverEntityFeature.CLOSE
-            | CoverEntityFeature.STOP
-            | CoverEntityFeature.SET_POSITION
-        )
-
-        dev_class = CoverDeviceClass.SHADE
-        if "shadeType" in data:
-            match int(data["shadeType"]):
-                case 1:
-                    dev_class = CoverDeviceClass.BLIND
-                    if "tiltType" in data:
-                        match int(data["tiltType"]):
-                            case 1 | 2:
-                                dev_features |= (
-                                    CoverEntityFeature.OPEN_TILT
-                                    | CoverEntityFeature.CLOSE_TILT
-                                    | CoverEntityFeature.SET_TILT_POSITION
-                                )
-                    elif "hasTilt" in data and data["hasTilt"] is True:
-                        dev_features |= (
-                            CoverEntityFeature.OPEN_TILT
-                            | CoverEntityFeature.CLOSE_TILT
-                            | CoverEntityFeature.SET_TILT_POSITION
-                        )
-                case 2 | 7 | 8:
-                    dev_class = CoverDeviceClass.CURTAIN
-                case 3:
-                    dev_class = CoverDeviceClass.AWNING
-                case _:
-                    dev_class = CoverDeviceClass.SHADE
-
-        # Pas de device_id forcé : HA crée l'appareil dédié.
-        entities.async_get_or_create(
-            domain=DOMAIN,
-            platform=Platform.COVER,
-            original_device_class=dev_class,
-            unique_id=uuid,
-            original_name=data["name"],
-            suggested_object_id=f"{str(data['name']).lower().replace(' ', '_')}",
-            supported_features=dev_features,
-        )
-
-    def ws_onpacket(self, data):
+    @callback
+    def ws_onpacket(self, data: dict) -> None:
         """Packet from the websocket."""
-        # Below doesn't work.  Near as I can tell there is no
-        # real way of adding an entity on the fly.  All this
-        # does is add an entity that is not really attached.
-        # if data["event"] == EVT_SHADEADDED:
-        #    self.ensure_shade_configured(data)
-
-        # Catch the fwStatus messages before they go anywhere
-        # this will allow us to simply update the latest firmware
-        if "event" in data and data["event"] == EVT_FWSTATUS:
+        evt = data.get("event")
+        if evt == EVT_FWSTATUS:
             self.api.set_firmware(data)
-
+            self.update_origin_firmware_issue()
+        elif evt in RESYNC_EVENTS:
+            self._schedule_resync(evt)
+        elif (
+            evt == EVT_SCHEDULESTATE
+            and data.get("id") is not None
+            and not self.api.knows_schedule(data["id"])
+        ):
+            self._schedule_resync("new schedule")
+        elif evt == EVT_SCHEDULESTATE and self.api.schedule_renamed(data):
+            self._schedule_resync("schedule edited")
+        elif evt == EVT_SCENESTATE and self.api.scene_changed(data):
+            self._schedule_resync("scene added or renamed")
+        elif evt == EVT_GROUPSTATE and self.api.group_members_changed(data):
+            self._schedule_resync("group members changed")
+        elif evt == EVT_SHADESTATE and "shadeId" in data:
+            self._sync_device_name(
+                f"shade_{self.unique_id}_{data['shadeId']}", data.get("name")
+            )
+            if self.api.follow_shade_name(data):
+                async_dispatcher_send(self.hass, SIGNAL_PANEL, self.config_entry_id)
+        elif evt == EVT_GROUPSTATE and "groupId" in data:
+            self._sync_device_name(
+                f"group_{self.unique_id}_{data['groupId']}", data.get("name")
+            )
+        elif evt == EVT_LISTENER and self.listener_handler is not None:
+            self.listener_handler(data)
+        if evt == EVT_SCHEDULESTATE and (known := self.api.schedule(data.get("id"))):
+            known.update(data)
+        if evt in PANEL_EVENTS:
+            async_dispatcher_send(self.hass, SIGNAL_PANEL, self.config_entry_id)
+        if evt == EVT_SCENEPROGRESS:
+            async_dispatcher_send(self.hass, SIGNAL_PANEL_SCENE, self.config_entry_id, data)
         self.async_set_updated_data(data=data)
 
-    def ws_onopen(self):
+    @callback
+    def ws_onopen(self) -> None:
         """Websocket is opened."""
-        # Réarmé, sinon une clé périmée plus tard ne serait jamais rattrapée.
         self._reauth_tried = False
+        self._reauth_requested = False
         _LOGGER.debug("ESPSomfy-RTS Socket was opened")
+        # The connection works: a pending re-authentication is no longer needed.
+        if entry := self.hass.config_entries.async_get_entry(self.config_entry_id):
+            for flow in entry.async_get_active_flows(self.hass, {SOURCE_REAUTH}):
+                self.hass.config_entries.flow.async_abort(flow["flow_id"])
         if self.api.is_configured:
-            _LOGGER.debug("ESPSomfy-RTS Already Configured")
-            data = {"event": EVT_CONNECTED, "connected": True}
-            self.async_set_updated_data(data=data)
+            self.async_set_updated_data(data={"event": EVT_CONNECTED, "connected": True})
+        # A device reboot shows here: uptime and restart reason are read again.
+        self.config_entry.async_create_background_task(
+            self.hass, self._refresh_login_context(), "login context"
+        )
 
-    def ws_onerror(self, exception):
+    async def _refresh_login_context(self) -> None:
+        ctx = await self.api.fetch_login_context()
+        if ctx:
+            self.async_set_updated_data(data={**ctx, "event": EVT_LOGINCONTEXT})
+
+    @callback
+    def ws_onerror(self, exception) -> None:
         """Error on the socket connection."""
-        data = {"event": EVT_CONNECTED, "connected": False}
-        self.async_set_updated_data(data=data)
+        self.async_set_updated_data(data={"event": EVT_CONNECTED, "connected": False})
 
-    def ws_onclose(self):
+    @callback
+    def ws_onclose(self) -> None:
         """Socket closed."""
-        data = {"event": EVT_CONNECTED, "connected": False}
-        self.async_set_updated_data(data=data)
-        # Fermetures répétées : clé de poignée de main probablement périmée, on la
-        # renouvelle une fois. Le seuil évite un /login à chaque coupure isolée.
-        if self.ws_listener is None or self.ws_listener.reconnects < 3:
+        self.async_set_updated_data(data={"event": EVT_CONNECTED, "connected": False})
+        # Handshake refused repeatedly: stale key or a PIN was set. Renew the key once; if it is
+        # still refused, ask for credentials but keep retrying: the device may go back to a keyless
+        # mode by itself.
+        if self.ws_listener is None or self.ws_listener.auth_rejects < 3:
             return
-        if self._reauth_tried:
+        if not self._reauth_tried:
+            self._reauth_tried = True
+            self.config_entry.async_create_background_task(
+                self.hass, self._refresh_socket_key(), "socket key"
+            )
+        elif not self._reauth_requested and not self.api.has_api_key():
+            self._reauth_requested = True
+            self.config_entry.async_create_background_task(
+                self.hass, self._request_reauth(), "reauth"
+            )
+
+    async def _request_reauth(self) -> None:
+        """Ask the user for the device's credentials, if the device really wants a key."""
+        ctx = await self.api.fetch_login_context()
+        if ctx is not None and (
+            int(ctx.get("type", 0)) == 0 or int(ctx.get("permissions", 0)) & 0x01
+        ):
+            # No key required for the socket: a passing refusal, the retries handle it.
+            self._reauth_requested = False
             return
-        self._reauth_tried = True
-        self.hass.async_create_task(self._refresh_socket_key())
+        _LOGGER.warning(
+            "ESPSomfy-RTS (%s) keeps refusing the connection: the PIN or password changed. "
+            "Re-authentication requested",
+            self.api.get_host(),
+        )
+        if entry := self.hass.config_entries.async_get_entry(self.config_entry_id):
+            entry.async_start_reauth(self.hass)
 
     async def _refresh_socket_key(self) -> None:
-        """Renew the api key, then reopen the socket with it."""
+        """Renew the api key; the listener picks it up at its next attempt."""
         self.api.clear_api_key()
         await self.api.ensure_authenticated()
-        await self.ws_connect()
+
+
+def name_fits(name: str) -> bool:
+    """True when the device keeps the whole name: it cuts it at NAME_MAX_BYTES of UTF-8."""
+    return len(name.encode()) <= NAME_MAX_BYTES
+
+
+def ota_error(key: str, **placeholders: Any) -> HomeAssistantError:
+    """Error translated by Home Assistant from the exceptions section."""
+    return HomeAssistantError(
+        translation_domain=DOMAIN,
+        translation_key=key,
+        translation_placeholders={k: str(v) for k, v in placeholders.items()},
+    )
+
 
 class ESPSomfyAPI:
     """API for sending data to ESPSomfy-RTS hardware device."""
@@ -480,7 +699,7 @@ class ESPSomfyAPI:
         self.data = data
         self.set_host(data[CONF_HOST])
         self._config: Any = {}
-        self._session = async_get_clientsession(self.hass, verify_ssl=False)
+        self._session = async_get_clientsession(self.hass)
         self._authType = 0
         self._needsKey = False
         self._headers = {"apikey": ""}
@@ -489,12 +708,27 @@ class ESPSomfyAPI:
         self._can_update = False
         self._config_entry_id = config_entry_id
         self._configured = False
-        self.connect_error: Exception | None = None
-        # Aucun identifiant stocké : à distinguer d'« appareil injoignable », qui lui
-        # mérite des reprises.
+        self.connect_error: str | None = None
+        # No stored credentials: kept apart from "unreachable device", which deserves retries.
         self._needs_credentials = False
-        # Identifiants présents mais refusés, typiquement périmés d'un mode précédent.
+        # Credentials stored but refused, typically left over from a previous mode.
         self._bad_credentials = False
+        # OTA catalog (relay): last read and the entry kept for this board.
+        self._catalog: Any = None
+        self._catalog_at = 0.0
+        self._latest_entry: dict[str, Any] | None = None
+        self.dev_channel = False
+        # None = never read (or route missing, v2); used to clean up orphan entities.
+        self.schedules: list[dict] | None = None
+        self.scenes: list[dict] | None = None
+        self.login_context: dict[str, Any] = {}
+        # /shades read with secrets: the only reliable source of linked remotes.
+        self.shades_with_secrets: list[dict] | None = None
+
+    @property
+    def session(self) -> aiohttp.ClientSession:
+        """Shared aiohttp session."""
+        return self._session
 
     @property
     def needs_credentials(self) -> bool:
@@ -506,50 +740,84 @@ class ESPSomfyAPI:
         """True when the device rejected the credentials stored on the config entry."""
         return self._bad_credentials
 
-    @property
-    def supports_remote_rssi(self) -> bool:
-        """True when the firmware fills lastRssi on each entry of linkedRemotes.
-
-        Both lines do expose linkedRemotes, but only 3.x attaches a per-remote signal level
-        to it: on 2.x, SomfyLinkedRemote carries no RSSI field at all, so a sensor built on
-        it would read "unknown" for ever.
-
-        Entities are withheld ONLY when a major version below 3 has been positively
-        determined. An unparseable version string keeps the original behaviour rather than
-        stripping a 3.x device of its sensors over a parsing error.
-        """
+    def _major_at_least(self, major: int) -> bool:
+        """False only once an older major version has been positively determined."""
         reported = self._config.get("version")
         if not reported:
-            # Pas encore connue : on ne retire rien.
             return True
-        try:
-            return version_parse(reported).major >= 3
-        except InvalidVersion:
-            _LOGGER.debug(
-                "Unparseable firmware version %r, assuming per-remote RSSI is available",
-                reported,
-            )
-            return True
+        rank = self._version_tuple(reported)
+        return rank == (0, 0, 0) or rank[0] >= major
+
+    @property
+    def supports_remote_rssi(self) -> bool:
+        """True when the firmware fills lastRssi on each entry of linkedRemotes (3.x)."""
+        return self._major_at_least(3)
+
+    @property
+    def supports_my_learn(self) -> bool:
+        """True when /setMyPosition can record without moving the shade (3.x)."""
+        return self._major_at_least(3)
 
     @property
     def shades(self) -> Any:
         """Return the state shades."""
-        if "shades" in self._config:
-            return self._config["shades"]
-        return []
+        return self._config.get("shades", [])
 
     @property
     def groups(self) -> Any:
         """Return the state groups."""
-        if "groups" in self._config:
-            return self._config["groups"]
-        return []
+        return self._config.get("groups", [])
+
+    @property
+    def rooms(self) -> Any:
+        """Return the rooms."""
+        rooms = self._config.get("rooms", [])
+        return rooms if isinstance(rooms, list) else []
+
+    def room_name(self, room_id: Any) -> str | None:
+        """Name of a room, for the device's suggested area."""
+        for room in self.rooms:
+            if room.get("roomId") == room_id and room_id:
+                return room.get("name") or None
+        return None
+
+    def knows_schedule(self, schedule_id: Any) -> bool:
+        """True when the schedule existed at setup (or schedules are unknown)."""
+        if self.schedules is None:
+            return True
+        return any(s.get("id") == schedule_id for s in self.schedules)
+
+    @property
+    def supports_group_target(self) -> bool:
+        """True when /groupCommand accepts a target (announced by /discovery).
+
+        Older firmware ignores target and sends My, which moves the group to its favourite
+        position: never guess from the version, it stays at v3.0.0 across builds.
+        """
+        return self._config.get("groupTarget") is True
+
+    @property
+    def supports_home_command(self) -> bool:
+        """True when the firmware runs whole-home commands itself (announced by /discovery)."""
+        return self._config.get("homeCommand") is True
+
+    @property
+    def home_name(self) -> str:
+        """Name the user gave the home on the device, empty when left to the default."""
+        return str(self._config.get("homeName") or "").strip()
+
+    async def home_command(self, command: str) -> None:
+        """Send up, down or stop to every roller, blind, drapery and shutter of the device."""
+        await self.put_command(API_HOMECOMMAND, {"command": command})
+
+    async def position_group(self, group_id: int, position: int) -> None:
+        """Send the whole group to a firmware position (0 = open)."""
+        await self.group_command({"groupId": group_id, "target": position})
 
     @property
     def server_id(self) -> str | None:
         """Getter for the server id."""
-        if "serverId" in self._config:
-            return self._config["serverId"]
+        return self._config.get("serverId")
 
     @property
     def version(self) -> str:
@@ -563,11 +831,28 @@ class ESPSomfyAPI:
     @property
     def latest_version(self) -> str | None:
         """Getter for the latest version."""
-        if "latest" in self._config:
-            if self._config["latest"] == "":
-                return None
+        if self.relay_ota:
+            return self.entry_version(self._latest_entry) if self._latest_entry else None
+        if self._config.get("latest"):
             return self._config["latest"]
         return None
+
+    @property
+    def relay_ota(self) -> bool:
+        """True for firmware that no longer downloads updates itself.
+
+        Only that firmware reports its partition layout; older builds still send
+        latest/inetAvailable and download through /downloadFirmware.
+        """
+        return "layout" in self._config
+
+    @property
+    def board_key(self) -> str:
+        """Catalog key for this board: the firmware token, xxx_BOX_eth becoming box_eth."""
+        board = str(self._config.get("board", ""))
+        if "_BOX_" in board:
+            return "box_" + board.split("_BOX_", 1)[1]
+        return board
 
     @property
     def model(self) -> str:
@@ -624,6 +909,10 @@ class ESPSomfyAPI:
         """Get the current host."""
         return self._host
 
+    def has_api_key(self) -> bool:
+        """True when a login succeeded and its key is still held."""
+        return bool(self._headers.get("apikey"))
+
     def clear_api_key(self) -> None:
         """Drop the stored api key so the next authentication fetches a fresh one."""
         self._config.pop("apiKey", None)
@@ -632,9 +921,8 @@ class ESPSomfyAPI:
     def get_sock_url(self):
         """Get the socket interface url.
 
-        v3 firmware with "Full" security rejects the handshake unless the
-        apikey is present as a query parameter ("/?apikey=..."); v2.x
-        firmware, which never checks for one, simply ignores it.
+        v3 firmware with "Full" security rejects the handshake unless the apikey is present
+        as a query parameter ("/?apikey=..."); v2.x firmware simply ignores it.
         """
         api_key = self._headers.get("apikey", "")
         if api_key:
@@ -657,126 +945,534 @@ class ESPSomfyAPI:
         """Return the internal data."""
         return self.data
 
+    @property
+    def mac(self) -> str | None:
+        """MAC address, from /loginContext (v3)."""
+        return self.login_context.get("mac") or None
+
     def set_firmware(self, data) -> None:
         """Set the firmware data from the socket."""
-        cver = "0.0.0"
-        if "version" in self._config:
-            cver = self._config["version"]
+        cver = self._config.get("version", "0.0.0")
         new_ver = cver
         if "fwVersion" in data:
             new_ver = data["fwVersion"]
-            if "name" in new_ver:
-                new_ver = new_ver["name"]
+            if isinstance(new_ver, dict):
+                new_ver = new_ver.get("name", cver)
         elif "version" in data:
             new_ver = data["version"]
         if "latest" in data:
             latest_ver = data["latest"]
-            if "name" in latest_ver:
-                latest_ver = latest_ver["name"]
+            if isinstance(latest_ver, dict):
+                latest_ver = latest_ver.get("name", "")
             self._config["latest"] = latest_ver
-        if "checkForUpdate" in data:
-            self._config["checkForUpdate"] = data["checkForUpdate"]
-        if "inetAvailable" in data:
-            self._config["inetAvailable"] = data["inetAvailable"]
-        if cver != new_ver:
-            # print(f"Version: {cver} to {new_ver}")
+        for key in ("checkForUpdate", "inetAvailable", "layout", "board", "install"):
+            if key in data:
+                self._config[key] = data[key]
+        if cver != new_ver and self.server_id:
             dev_registry = dr.async_get(self.hass)
             if dev := dev_registry.async_get_device_by_identifier(
                 (DOMAIN, f"espsomfy_{self.server_id}"), self._config_entry_id
             ):
                 dev_registry.async_update_device(dev.id, sw_version=new_ver)
         self._config["version"] = new_ver
-        v = version_parse(new_ver)
-        if (
-            (v.major > 2)
-            or (v.major == 2 and v.minor > 2)
-            or (v.major == 2 and v.minor == 2 and v.micro > 0)
-        ):
-            self._can_update = True
-        else:
-            self._can_update = False
+        v = self._version_tuple(str(new_ver))
+        if v == (0, 0, 0):
+            _LOGGER.debug("Unparseable firmware version %r", new_ver)
+            return
+        self._can_update = v >= (2, 2, 1)
 
-    async def check_address(self, url) -> bool:
-        """Send a head to a url to check if it exists."""
+    @staticmethod
+    def _version_tuple(tag: str | None) -> tuple[int, int, int]:
+        m = re.match(r"^v?(\d+)\.(\d+)\.(\d+)", tag or "")
+        return (int(m[1]), int(m[2]), int(m[3])) if m else (0, 0, 0)
+
+    @staticmethod
+    def entry_version(entry: dict[str, Any]) -> str:
+        """Version a catalog entry installs: the build name for the moving dev tag."""
+        name = str(entry.get("name") or "")
+        if entry.get("dev") and " - " in name:
+            return name.split(" - ", 1)[1].strip()
+        return str(entry.get("tag") or "")
+
+    @classmethod
+    def version_rank(cls, version: str | None) -> tuple[tuple[int, int, int], bool]:
+        """Order of versions: a dev build comes after the release it was built from."""
+        is_dev = bool(re.match(r"^v?\d+\.\d+\.\d+-[0-9a-f]{7,}$", version or ""))
+        return cls._version_tuple(version), is_dev
+
+    def catalog_tag(self, version: str) -> str:
+        """Release tag publishing a version, which differs for dev builds."""
+        entry = self._catalog_entry(version)
+        return str(entry["tag"]) if entry else version
+
+    def _board_asset(self, entry: dict[str, Any]) -> dict[str, Any] | None:
+        """Image of a catalog entry for this board, if built for its partition layout."""
+        asset = (entry.get("boards") or {}).get(self.board_key)
+        if not asset or asset.get("layout") != self._config.get("layout"):
+            return None
+        return asset
+
+    async def refresh_catalog(self, force: bool = False) -> None:
+        """Read the catalog and keep the newest release this board can take, dev builds on opt-in."""
+        if not self.relay_ota:
+            return
+        if not force and self._catalog is not None and time.monotonic() - self._catalog_at < 300:
+            return
         try:
-            async with self._session.get(url) as resp:
+            async with self._session.get(
+                OTA_CATALOG_URL, timeout=aiohttp.ClientTimeout(total=20)
+            ) as resp:
+                if resp.status != 200:
+                    _LOGGER.warning("ESPSomfy-RTS OTA catalog: HTTP %s", resp.status)
+                    return
+                self._catalog = await resp.json(content_type=None)
+                self._catalog_at = time.monotonic()
+        except (aiohttp.ClientError, TimeoutError, ValueError) as e:
+            _LOGGER.warning("ESPSomfy-RTS OTA catalog unreachable: %s", e)
+            return
+        candidates = [
+            v
+            for v in self._catalog.get("versions", [])
+            if (self.dev_channel or not v.get("dev")) and self._board_asset(v) is not None
+        ]
+        self._latest_entry = max(
+            candidates,
+            key=lambda v: self.version_rank(self.entry_version(v)),
+            default=None,
+        )
+
+    def _catalog_entry(self, version: str) -> dict[str, Any] | None:
+        for v in (self._catalog or {}).get("versions", []):
+            if version in (v.get("tag"), self.entry_version(v)):
+                return v
+        return None
+
+    async def update_firmware(
+        self, version, on_progress: Callable[[int], None] | None = None
+    ) -> bool:
+        "Update to the latest firmware version."
+        if self.relay_ota:
+            await self._relay_update(version, on_progress or (lambda pct: None))
+            return True
+        url = f"{self._api_url}/downloadFirmware?ver={version}"
+        try:
+            async with self._session.get(url, headers=self._headers, timeout=API_TIMEOUT) as resp:
                 if resp.status == 200:
                     return True
-        except Exception:  # noqa: BLE001
-            # We don't care to do anything other than catch expections here.  If anything goes wrong there is an issue
-            # with the address and we should not use it.
-            pass
-        return False
+                text = await resp.text()
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise ota_error("ota_device_unreachable", host=self._host) from err
+        raise ota_error("ota_device_refused", status=resp.status, desc=self._error_text(text))
 
-    async def update_firmware(self, version) -> bool:
-        "Update to the latest firmware version."
-        url = f"{self._api_url}/downloadFirmware?ver={version}"
-        async with self._session.get(url, headers=self._headers) as resp:
-            if resp.status == 200:
-                return True
-            _LOGGER.error(await resp.text())
+    async def _relay_update(self, version: str, on_progress: Callable[[int], None]) -> None:
+        """Download the image from the catalog and push it to the board.
+
+        Progress: 0-40 download, 40-90 upload, 90-97 waiting for the board to come back on
+        the new version, 97-100 language packs. Raises HomeAssistantError on any failure.
+        """
+        await self.refresh_catalog(force=True)
+        entry = self._catalog_entry(version)
+        asset = self._board_asset(entry) if entry else None
+        if asset is None:
+            raise ota_error(
+                "ota_no_image",
+                version=version,
+                board=self.board_key,
+                layout=self._config.get("layout"),
+            )
+        image_url = str(URL(OTA_CATALOG_URL).join(URL(asset["path"])))
+        size = int(asset.get("size") or 0)
+
+        # 1. Download, checked here before anything is sent to the device.
+        on_progress(0)
+        image = bytearray()
+        async with self._session.get(
+            image_url, timeout=aiohttp.ClientTimeout(total=300)
+        ) as resp:
+            if resp.status != 200:
+                raise ota_error("ota_download_http", status=resp.status)
+            async for chunk in resp.content.iter_chunked(16384):
+                image.extend(chunk)
+                if size:
+                    on_progress(min(40, len(image) * 40 // size))
+        if size and len(image) != size:
+            raise ota_error("ota_download_truncated", received=len(image), expected=size)
+        digest = hashlib.sha256(image).hexdigest()
+        if asset.get("sha256") and digest != asset["sha256"].lower():
+            raise ota_error("ota_download_checksum")
+
+        # 2. The firmware no longer writes itself: the device reboots into its Install mode, which
+        # takes the image on the same address and accepts the same token. Firmware from before that
+        # change (no /rebootInstall) takes it directly, as before.
+        on_progress(40)
+        via_install = await self._enter_install_mode()
+
+        # 3. Send.
+        try:
+            status, text = await self._post_image(
+                "/updateFirmware", image, digest, lambda done: on_progress(45 + done * 45 // len(image))
+            )
+        except aiohttp.ClientConnectorError as e:
+            await self._leave_install_mode(via_install)
+            raise ota_error("ota_device_unreachable", host=self._host) from e
+        except (aiohttp.ClientError, TimeoutError) as e:
+            await self._leave_install_mode(via_install)
+            raise ota_error(
+                "ota_upload_interrupted", host=self._host, error=type(e).__name__
+            ) from e
+        if status != 200:
+            await self._leave_install_mode(via_install)
+            try:
+                err = json.loads(text)
+            except ValueError:
+                err = {}
+            raise ota_error(
+                "ota_device_refused",
+                status=f"{status}, {err['code']}" if "code" in err else status,
+                desc=err.get("desc", text),
+            )
+
+        # 4. Reboot: the device comes back either on the new version or in Install mode if the
+        # image crashed before being confirmed.
+        on_progress(90)
+        running = await self._wait_for_restart(version)
+        if running is None:
+            raise ota_error("ota_no_answer", host=self._host)
+        if running != version:
+            raise ota_error("ota_rolled_back", running=running, version=version)
+
+        # 5. Language packs, at the exact tag of the new version. A failure here undoes nothing.
+        on_progress(97)
+        await self._refresh_langs(version)
+
+        # 6. Install mode: not part of the firmware image, updated separately when the catalog
+        # announces a newer one. A failure leaves it as it is; it still works.
+        await self._relay_install_mode(asset.get("install"), version)
+        on_progress(100)
+
+    async def _post_image(
+        self, route: str, image: bytes | bytearray, digest: str, on_sent: Callable[[int], None]
+    ) -> tuple[int, str]:
+        """POST an image as multipart; return (status, body).
+
+        The body is built by hand to send a Content-Length: the device's server does not read a
+        chunked body, and the stream reports progress.
+        """
+        boundary = "ESPSomfyHA" + secrets.token_hex(8)
+        head = (
+            f"--{boundary}\r\n"
+            'Content-Disposition: form-data; name="update"; filename="firmware.bin"\r\n'
+            "Content-Type: application/octet-stream\r\n\r\n"
+        ).encode()
+        tail = f"\r\n--{boundary}--\r\n".encode()
+        total = len(image)
+
+        async def body():
+            yield head
+            for i in range(0, total, 8192):
+                yield bytes(image[i : i + 8192])
+                on_sent(min(i + 8192, total))
+            yield tail
+
+        headers = {
+            "apikey": self._headers.get("apikey", ""),
+            "X-Firmware-SHA256": digest,
+            "Content-Type": f"multipart/form-data; boundary={boundary}",
+            "Content-Length": str(len(head) + total + len(tail)),
+        }
+        async with self._session.post(
+            f"{self._config_url}{route}",
+            data=body(),
+            headers=headers,
+            timeout=aiohttp.ClientTimeout(total=300),
+        ) as resp:
+            return resp.status, await resp.text()
+
+    async def _relay_install_mode(self, inst: dict[str, Any] | None, version: str) -> None:
+        """Replace the board's install mode when the catalog announces another one."""
+        # The id known before the update is still right: the firmware does not touch the Install
+        # mode partition.
+        if not inst or inst.get("id") == (self._config.get("install") or {}).get("id"):
+            return
+        try:
+            async with self._session.get(
+                str(URL(OTA_CATALOG_URL).join(URL(inst["path"]))),
+                timeout=aiohttp.ClientTimeout(total=300),
+            ) as resp:
+                if resp.status != 200:
+                    raise ValueError(f"download HTTP {resp.status}")
+                image = await resp.read()
+            digest = hashlib.sha256(image).hexdigest()
+            if inst.get("sha256") and digest != inst["sha256"].lower():
+                raise ValueError("checksum mismatch")
+            status, text = await self._post_image("/updateInstall", image, digest, lambda done: None)
+        except (aiohttp.ClientError, TimeoutError, ValueError) as e:
+            _LOGGER.warning("ESPSomfy-RTS: rescue firmware not updated: %s", e)
+            return
+        if status != 200:
+            _LOGGER.warning("ESPSomfy-RTS: rescue firmware not updated: HTTP %s %s", status, text)
+        # The device reboots as soon as it starts writing, a refusal included.
+        await self._wait_for_restart(version)
+
+    async def _enter_install_mode(self, timeout: float = 90) -> bool:
+        """Reboot the board into its install mode; False when its firmware predates it."""
+        try:
+            async with self._session.post(
+                f"{self._config_url}/rebootInstall",
+                headers={"apikey": self._headers.get("apikey", "")},
+                timeout=aiohttp.ClientTimeout(total=10),
+            ) as resp:
+                status = resp.status
+                text = await resp.text()
+        except aiohttp.ClientConnectorError as e:
+            raise ota_error("ota_device_unreachable", host=self._host) from e
+        except (aiohttp.ClientError, TimeoutError) as e:
+            raise ota_error(
+                "ota_upload_interrupted", host=self._host, error=type(e).__name__
+            ) from e
+        # 404: firmware without Install mode, or device already in Install mode; either way
+        # /updateFirmware takes the image at this address.
+        if status == 404:
+            return False
+        if status == 409:
+            raise ota_error("ota_install_mode_missing", host=self._host)
+        if status != 200:
+            raise ota_error("ota_device_refused", status=status, desc=text)
+        await asyncio.sleep(4)
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            try:
+                async with self._session.get(
+                    f"{self._config_url}/install", timeout=aiohttp.ClientTimeout(total=5)
+                ) as resp:
+                    if resp.status == 200 and (await resp.json(content_type=None)).get("install"):
+                        return True
+            except (aiohttp.ClientError, TimeoutError, ValueError):
+                pass
+            await asyncio.sleep(2)
+        raise ota_error("ota_install_mode_timeout", host=self._host)
+
+    async def _leave_install_mode(self, via_install: bool) -> None:
+        """After a failed upload, send the board back to its installed firmware if still intact."""
+        if not via_install:
+            return
+        try:
+            async with self._session.post(
+                f"{self._config_url}/bootApp",
+                headers={"apikey": self._headers.get("apikey", "")},
+                timeout=aiohttp.ClientTimeout(total=10),
+            ):
+                pass
+        except (aiohttp.ClientError, TimeoutError):
+            pass
+
+    async def _wait_for_restart(self, version: str, timeout: float = 180) -> str | None:
+        """Poll /loginContext until the board answers again; return the version it runs."""
+        await asyncio.sleep(8)
+        deadline = time.monotonic() + timeout
+        running = None
+        while time.monotonic() < deadline:
+            try:
+                async with self._session.get(
+                    f"{self._config_url}/loginContext",
+                    headers=self._headers,
+                    timeout=aiohttp.ClientTimeout(total=5),
+                ) as resp:
+                    if resp.status == 200:
+                        running = (await resp.json(content_type=None)).get("version")
+                        if running == version:
+                            return running
+            except (aiohttp.ClientError, TimeoutError, ValueError):
+                pass
+            await asyncio.sleep(5)
+        return running
+
+    async def _refresh_langs(self, version: str) -> None:
+        """Re-push installed language packs from the release tag, as the web UI does."""
+        try:
+            async with self._session.get(
+                f"{self._config_url}/getInstalledLangs",
+                headers=self._headers,
+                timeout=aiohttp.ClientTimeout(total=10),
+            ) as resp:
+                codes = await resp.json(content_type=None) if resp.status == 200 else []
+        except (aiohttp.ClientError, TimeoutError, ValueError) as e:
+            _LOGGER.warning("ESPSomfy-RTS: could not list language packs: %s", e)
+            return
+        for code in codes:
+            try:
+                text = None
+                for url in (
+                    f"{FW_RAW_ROOT}{version}/locales/{code}.json",
+                    f"{FW_PAGES_ROOT}locales/{code}.json",
+                ):
+                    async with self._session.get(
+                        url,
+                        timeout=aiohttp.ClientTimeout(total=20),
+                    ) as resp:
+                        if resp.status == 200:
+                            text = await resp.read()
+                            break
+                if text is None:
+                    _LOGGER.warning("ESPSomfy-RTS: language pack %s not found", code)
+                    continue
+                form = aiohttp.FormData()
+                form.add_field(
+                    "file",
+                    gzip.compress(text),
+                    filename=f"{code}.json.gz",
+                    content_type="application/gzip",
+                )
+                async with self._session.post(
+                    f"{self._config_url}/uploadLang?code={code}",
+                    data=form,
+                    headers=self._headers,
+                    timeout=aiohttp.ClientTimeout(total=30),
+                ) as resp:
+                    if resp.status != 200:
+                        _LOGGER.warning(
+                            "ESPSomfy-RTS: language pack %s refused: HTTP %s %s",
+                            code, resp.status, await resp.text(),
+                        )
+            except (aiohttp.ClientError, TimeoutError) as e:
+                _LOGGER.warning("ESPSomfy-RTS: language pack %s failed: %s", code, e)
+
+    async def check_releases(self) -> bool:
+        """Ask the device to query GitHub; it sends the result on the socket (fwStatus)."""
+        try:
+            async with self._session.get(
+                f"http://{self._host}/getReleases", headers=self._headers, timeout=RELEASES_TIMEOUT
+            ) as resp:
+                if resp.status == 200:
+                    return True
+                _LOGGER.warning(
+                    "ESPSomfy-RTS: %s could not check GitHub: HTTP %s", self._host, resp.status
+                )
+        except (aiohttp.ClientError, TimeoutError) as e:
+            _LOGGER.warning("ESPSomfy-RTS: %s could not check GitHub: %s", self._host, e)
         return False
 
     async def create_backup(self) -> bool:
-        """Create a backup."""
+        """Download the device configuration into <config>/ESPSomfyRTS_<serverId>/."""
         try:
             url = f"{self._api_url}/backup?attach=true"
-            async with self._session.get(url, headers=self._headers) as resp:
-                if resp.status != 200:
-                    return False
-
-                os.makedirs(self.backup_dir, exist_ok=True)
-
-                data = await resp.text(encoding=None)
-                local_dt = dt_util.as_local(datetime.now(dt_util.UTC))
-                fpath = self.hass.config.path(
-                    f"{self.backup_dir}/{local_dt.strftime('%Y-%m-%dT%H_%M_%S')}.backup"
-                )
-            async with aiofiles.open(fpath, mode="wb+") as f:
-                await f.write(data.encode())
-                return True
+            for attempt in range(1, BACKUP_BUSY_TRIES + 1):
+                async with self._session.get(
+                    url, headers=self._headers, timeout=BACKUP_TIMEOUT
+                ) as resp:
+                    if resp.status == 200:
+                        data = await resp.read()
+                        break
+                    if resp.status != 503 or attempt == BACKUP_BUSY_TRIES:
+                        _LOGGER.error("ESPSomfy-RTS backup refused: HTTP %s", resp.status)
+                        return False
+                await asyncio.sleep(BACKUP_BUSY_WAIT)
+            local_dt = dt_util.as_local(datetime.now(dt_util.UTC))
+            fpath = os.path.join(
+                self.backup_dir, f"{local_dt.strftime('%Y-%m-%dT%H_%M_%S')}.backup"
+            )
+            await self.hass.async_add_executor_job(self._write_backup, fpath, data)
         except Exception as e:  # noqa: BLE001
             _LOGGER.error("An error occurred while creating backup: %s", e)
             return False
+        try:
+            await self.async_prune_backups(BACKUP_KEEP)
+        except OSError as e:
+            _LOGGER.warning("ESPSomfy-RTS: old backups not removed: %s", e)
+        return True
 
-    def get_backups(self) -> list[str] | None:
-        """Get a list of all the available backups."""
-        f: list[str] = []
-        if not os.path.exists(self.backup_dir):
-            return None
-        files = os.listdir(self.backup_dir)
-        f = [
-            file
-            for file in files
-            if os.path.isfile(os.path.join(self.backup_dir, file))
-            and file.endswith(".backup")
-            and file[:1].isdigit()
+    @property
+    def backup_signal(self) -> str:
+        """Dispatcher signal sent when the backup files change."""
+        return f"{DOMAIN}_{self._config_entry_id}_backups"
+
+    def _write_backup(self, path: str, content: bytes) -> None:
+        os.makedirs(self.backup_dir, mode=0o700, exist_ok=True)
+        os.chmod(self.backup_dir, 0o700)
+        with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as f:
+            f.write(content)
+
+    def _backup_files(self) -> list[str]:
+        if not os.path.isdir(self.backup_dir):
+            return []
+        files = [
+            os.path.join(self.backup_dir, name)
+            for name in os.listdir(self.backup_dir)
+            if name.endswith(".backup")
         ]
-        f.sort(reverse=True)
-        return f
+        return sorted(files, key=os.path.getmtime, reverse=True)
+
+    def _prune(self, keep: int) -> int:
+        stale = self._backup_files()[keep:]
+        for path in stale:
+            os.remove(path)
+        return len(stale)
+
+    def _backup_summary(self) -> tuple[datetime | None, int]:
+        files = self._backup_files()
+        if not files:
+            return None, 0
+        return datetime.fromtimestamp(os.path.getmtime(files[0]), dt_util.UTC), len(files)
+
+    def _backups_changed(self) -> None:
+        async_dispatcher_send(self.hass, self.backup_signal)
+        async_dispatcher_send(self.hass, SIGNAL_PANEL, self._config_entry_id)
+
+    async def async_prune_backups(self, keep: int) -> int:
+        """Delete the backups beyond the newest `keep`; 0 deletes them all."""
+        removed = await self.hass.async_add_executor_job(self._prune, keep)
+        self._backups_changed()
+        return removed
+
+    async def async_delete_backup(self, name: str) -> bool:
+        """Delete one kept backup file by name."""
+        path = await self.async_backup_path(name)
+        if path is None:
+            return False
+        await self.hass.async_add_executor_job(os.remove, path)
+        self._backups_changed()
+        return True
+
+    def _backup_list(self) -> list[dict[str, Any]]:
+        return [
+            {
+                "name": os.path.basename(p),
+                "time": datetime.fromtimestamp(os.path.getmtime(p), dt_util.UTC).isoformat(),
+                "size": os.path.getsize(p),
+            }
+            for p in self._backup_files()
+        ]
+
+    async def async_backup_list(self) -> list[dict[str, Any]]:
+        """Kept backup files, newest first."""
+        return await self.hass.async_add_executor_job(self._backup_list)
+
+    def _backup_path(self, name: str) -> str | None:
+        return next((p for p in self._backup_files() if os.path.basename(p) == name), None)
+
+    async def async_backup_path(self, name: str | None = None) -> str | None:
+        """Path of a kept backup file by name, or of the newest one."""
+        if name is None:
+            files = await self.hass.async_add_executor_job(self._backup_files)
+            return files[0] if files else None
+        return await self.hass.async_add_executor_job(self._backup_path, name)
+
+    async def async_backup_summary(self) -> tuple[datetime | None, int]:
+        """Time of the newest backup file and number of files kept."""
+        return await self.hass.async_add_executor_job(self._backup_summary)
 
     def apply_data(self, data) -> None:
         """Apply the returned data to the configuration."""
         self._config["serverId"] = data["serverId"]
         self._config["model"] = data["model"]
-        if "chipModel" in data:
-            self._config["chipModel"] = data["chipModel"]
-        if "connType" in data:
-            self._config["connType"] = data["connType"]
-        if "checkForUpdate" in data:
-            self._config["checkForUpdate"] = data["checkForUpdate"]
-        if "rooms" in data:
-            self._config["rooms"] = data["rooms"]
-        elif "rooms" not in self._config:
-            self._config["rooms"] = []
-        if "shades" in data:
-            self._config["shades"] = data["shades"]
-        elif "shades" not in self._config:
-            self._config["shades"] = []
-        if "groups" in data:
-            self._config["groups"] = data["groups"]
-        elif "groups" not in self._config:
-            self._config["groups"] = []
+        for key in ("chipModel", "connType", "checkForUpdate", "memory", "groupTarget", "homeCommand", "homeName"):
+            if key in data:
+                self._config[key] = data[key]
+        for key in ("rooms", "shades", "groups"):
+            if key in data:
+                self._config[key] = data[key]
+            elif key not in self._config:
+                self._config[key] = []
         if "hostname" in data:
             self._config["hostname"] = data["hostname"]
             self._deviceName = data["hostname"]
@@ -790,23 +1486,14 @@ class ESPSomfyAPI:
             self._config["permissions"] = data["permissions"]
         elif "permissions" not in self._config:
             self._config["permissions"] = 1
-        if "memory" in data:
-            self._config["memory"] = data["memory"]
-        self._needsKey = False
-        if self._config["authType"] > 0:
-            if self._config["permissions"] != 1:
-                self._needsKey = True
+        self._needsKey = self._config["authType"] > 0 and self._config["permissions"] != 1
         self.set_firmware(data)
 
     def _has_credentials(self) -> bool:
         """True when the config entry actually carries something to log in with.
 
-        An entry created while the device had no security stores only its host. Logging in
-        with that empty payload cannot succeed -- the firmware answers "Invalid Pin Entry",
-        which surfaces as a misleading `invalid_pin` -- and each attempt counts against the
-        firmware's brute-force quota: three free tries, then a lock. A device switched to
-        "Full" security answers 401 on every route, so setup retries, and each retry burned
-        another attempt.
+        Logging in with an empty payload cannot succeed and each attempt counts against the
+        firmware's brute-force quota (three free tries, then a lock).
         """
         return any(self._login_payload().values())
 
@@ -821,111 +1508,215 @@ class ESPSomfyAPI:
     async def discover(self) -> Any | None:
         """Discover the device on the network."""
         url = f"{self._api_url}{API_DISCOVERY}"
-        async with self._session.get(url, headers=self._headers) as resp:
-            if resp.status == 200:
-                data = await resp.json()
-                self.apply_data(data)
-                return data
-            if resp.status != 401:
-                _LOGGER.error(await resp.text())
-                raise DiscoveryError(f"{url} - {await resp.text()}")
+        try:
+            async with self._session.get(url, headers=self._headers, timeout=API_TIMEOUT) as resp:
+                if resp.status == 200:
+                    data = await resp.json()
+                    self.apply_data(data)
+                    return data
+                if resp.status != 401:
+                    raise DiscoveryError(f"{url} - {await resp.text()}")
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise DiscoveryError(f"{url} - {err}") from err
 
-        # v3 firmware with "Full" security requires authentication before it
-        # will even answer /discovery (v2.x always answered it publicly, so
-        # this branch is never taken against v2.x devices). Log in with
-        # whatever credentials were provided, then retry once.
+        # v3 with "full" security: /discovery requires a key. Log in with the given credentials,
+        # then retry once.
         if not self._has_credentials():
             raise DiscoveryError(
                 f"{url} - authentication required but no credentials are stored"
             )
         await self._do_login(self._login_payload())
-        async with self._session.get(url, headers=self._headers) as resp:
+        async with self._session.get(url, headers=self._headers, timeout=API_TIMEOUT) as resp:
             if resp.status == 200:
                 data = await resp.json()
                 self.apply_data(data)
                 return data
-            _LOGGER.error(await resp.text())
             raise DiscoveryError(f"{url} - {await resp.text()}")
 
     async def fetch_login_context(self) -> Any | None:
-        """Fetch /loginContext.
+        """Fetch /loginContext (port 80, no key needed, no attempt-quota cost).
 
-        hardwareProfile (and a few other device-identity fields) only live here, not on the
-        port-8081 REST API this class otherwise talks to entirely - /loginContext is served by
-        the main web server (port 80, self._config_url), so this is the one call that targets
-        it instead of self._api_url.
-
-        The route itself has been around for a long time - rstrouse's firmware serves it as
-        far back as v2.4.7, with type/permissions/serverId/version/model/hostname - but the
-        hardwareProfile, resetReason, uptime and netUptime fields are specific to 3.x. Callers
-        therefore test for each field's presence rather than for a version, and a non-200 stays
-        at debug level: old firmware, or a missing route, is not a fault.
+        hardwareProfile, mac, resetReason, uptime and netUptime only exist from 3.x; callers
+        test each field's presence rather than a version.
         """
         url = f"{self._config_url}/loginContext"
         try:
-            async with self._session.get(url, headers=self._headers) as resp:
+            async with self._session.get(url, headers=self._headers, timeout=API_TIMEOUT) as resp:
                 if resp.status == 200:
-                    return await resp.json()
+                    ctx = await resp.json(content_type=None)
+                    if isinstance(ctx, dict):
+                        self.login_context = ctx
+                        return ctx
                 _LOGGER.debug(await resp.text())
-        except aiohttp.ClientError as e:
-            _LOGGER.error("Error fetching /loginContext: %s", e)
+        except (aiohttp.ClientError, TimeoutError, ValueError) as e:
+            _LOGGER.debug("Error fetching /loginContext: %s", e)
         return None
 
     async def load_shades(self) -> Any | None:
         """Load all the shades from the controller."""
         async with self._session.get(
-            f"{self._api_url}{API_SHADES}", headers=self._headers
+            f"{self._api_url}{API_SHADES}", headers=self._headers, timeout=API_TIMEOUT
         ) as resp:
             if resp.status == 200:
-                self._config["shades"] = await resp.json()
-                return self._config["shades"]
+                shades = await resp.json()
+                self._config["shades"] = shades
+                # Without secrets every address reads 0: the linked-remote list is then
+                # empty and proves nothing.
+                if any(int(s.get("remoteAddress") or 0) for s in shades):
+                    self.shades_with_secrets = shades
+                return shades
             _LOGGER.error(await resp.text())
+        return None
 
     async def load_groups(self) -> Any | None:
         """Load all the groups from the controller."""
         async with self._session.get(
-            f"{self._api_url}{API_GROUPS}", headers=self._headers
+            f"{self._api_url}{API_GROUPS}", headers=self._headers, timeout=API_TIMEOUT
         ) as resp:
             if resp.status == 200:
                 self._config["groups"] = await resp.json()
                 return self._config["groups"]
             _LOGGER.error(await resp.text())
+        return None
 
     async def load_schedules(self) -> Any | None:
         """Load all the schedules from the controller.
 
-        /schedules only exists from firmware v3.0.0 onward. On the 2.x line the route is
-        simply absent, so a 404 here is the expected shape of "this device has no
-        schedules" - not a fault. Logging it as an error surfaced a red "custom
-        integration error" in the UI at every start, twice over, since both the switch
-        and the sensor platform call this. Same treatment as fetch_login_context().
+        /schedules only exists from firmware v3.0.0 onward: a 404 is the expected shape of
+        "this device has no schedules" on the 2.x line, not a fault. The result is kept, so
+        the second platform asking for it doesn't hit the device again.
         """
+        if self.schedules is not None:
+            return self.schedules
         async with self._session.get(
-            f"{self._api_url}{API_SCHEDULES}", headers=self._headers
+            f"{self._api_url}{API_SCHEDULES}", headers=self._headers, timeout=API_TIMEOUT
         ) as resp:
             if resp.status == 200:
-                return await resp.json()
+                self.schedules = await resp.json()
+                return self.schedules
             if resp.status == 404:
                 _LOGGER.debug("No /schedules route on %s: firmware predates v3", self._host)
             else:
                 _LOGGER.error(await resp.text())
         return None
 
-    async def set_schedule_enabled(self, schedule_id: int, enabled: bool) -> None:
-        """Enable or disable a schedule.
-
-        /schedule (API_SCHEDULES' single-item sibling) is GET-only by design - the write path
-        is the separate /saveSchedule. A partial payload is enough: ScheduleRule::fromJSON()
-        (firmware) only mutates the fields present in the body, same contract already relied
-        on by MQTT's schedules/<id>/enabled/set.
-        """
-        async with self._session.put(
-            f"{self._api_url}{API_SAVESCHEDULE}",
-            json={"id": schedule_id, "enabled": enabled},
-            headers=self._headers,
+    async def load_scenes(self) -> Any | None:
+        """Load the scenes; a 404 means a firmware without scenes, not a fault."""
+        if self.scenes is not None:
+            return self.scenes
+        async with self._session.get(
+            f"{self._api_url}{API_SCENES}", headers=self._headers, timeout=API_TIMEOUT
         ) as resp:
-            if resp.status != 200:
+            if resp.status == 200:
+                self.scenes = await resp.json()
+                return self.scenes
+            if resp.status == 404:
+                _LOGGER.debug("No /scenes route on %s: firmware without scenes", self._host)
+            else:
                 _LOGGER.error(await resp.text())
+        return None
+
+    def scene_changed(self, data: dict) -> bool:
+        """True when a sceneState names a scene unknown at setup, or renames one."""
+        if self.scenes is None:
+            return False
+        known = next((s for s in self.scenes if s.get("id") == data.get("sceneId")), None)
+        return known is None or known.get("name") != data.get("name")
+
+    async def apply_scene(self, scene_id: int) -> None:
+        """Run a scene: the device sends its steps through its radio queue."""
+        await self.put_command(API_APPLYSCENE, {"id": scene_id})
+
+    def schedule_renamed(self, data: dict) -> bool:
+        """True when an edit changed what the entity names show: the name, or a clock time.
+
+        A solar schedule's nextTime moves every day by itself, so only clock ones compare it.
+        """
+        known = self.schedule(data.get("id"))
+        if known is None:
+            return False
+        if "name" in data and data["name"] != known.get("name"):
+            return True
+        if known.get("timeRef") == "clock" and "nextTime" in data:
+            hour, minute = known.get("hour"), known.get("minute")
+            if hour is not None and minute is not None:
+                return data["nextTime"] != f"{int(hour):02d}:{int(minute):02d}"
+        return False
+
+    @staticmethod
+    def _merge(items: list[dict] | None, id_key: str, item: dict) -> None:
+        for known in items or []:
+            if known.get(id_key) == item.get(id_key):
+                known.update(item)
+                return
+        if items is not None:
+            items.append(item)
+
+    async def add_schedule(self, schedule: dict[str, Any]) -> dict[str, Any]:
+        """Create a schedule on the device and return it as the device stored it."""
+        if self.schedules is None:
+            raise ota_error("schedules_unsupported")
+        text = await self.put_command(API_ADDSCHEDULE, schedule, base=self._config_url)
+        created = json.loads(text)
+        self._merge(self.schedules, "id", created)
+        return created
+
+    async def save_schedule(self, schedule_id: int, schedule: dict[str, Any]) -> None:
+        """Replace the fields of an existing schedule on the device."""
+        text = await self.put_command(API_SAVESCHEDULE, {**schedule, "id": schedule_id})
+        self._merge(self.schedules, "id", json.loads(text))
+
+    async def save_shade(self, shade_id: int, fields: dict[str, Any]) -> None:
+        """Change some settings of a device equipment."""
+        text = await self.put_command(
+            API_SAVESHADE, {**fields, "shadeId": shade_id}, base=self._config_url
+        )
+        self._merge(self.shades, "shadeId", json.loads(text))
+
+    async def save_group(self, group_id: int, fields: dict[str, Any]) -> None:
+        """Change the name, room or members of a device group."""
+        text = await self.put_command(
+            API_SAVEGROUP, {**fields, "groupId": group_id}, base=self._config_url
+        )
+        self._merge(self.groups, "groupId", json.loads(text))
+
+    async def delete_schedule(self, schedule_id: int) -> None:
+        """Delete a schedule on the device."""
+        await self.put_command(API_DELETESCHEDULE, {"id": schedule_id}, base=self._config_url)
+        if self.schedules is not None:
+            self.schedules[:] = [s for s in self.schedules if s.get("id") != schedule_id]
+
+    def group_members_changed(self, data: dict) -> bool:
+        """True when a groupState lists other members than /groups did at setup."""
+        if not isinstance(data.get("shades"), list):
+            return False
+        known = next(
+            (g for g in self.groups if g.get("groupId") == data.get("groupId")), None
+        )
+        if known is None:
+            return False
+        before = {s.get("shadeId") for s in known.get("linkedShades") or []}
+        after = {s.get("shadeId") if isinstance(s, dict) else s for s in data["shades"]}
+        return before != after
+
+    def follow_shade_name(self, data: dict) -> bool:
+        """Keep the cached name of a shade renamed on the device; True when it changed."""
+        known = next((s for s in self.shades if s.get("shadeId") == data["shadeId"]), None)
+        if known is None or not data.get("name") or known.get("name") == data["name"]:
+            return False
+        known["name"] = data["name"]
+        return True
+
+    def schedule(self, schedule_id: int) -> dict | None:
+        """One schedule as read at setup."""
+        for s in self.schedules or []:
+            if s.get("id") == schedule_id:
+                return s
+        return None
+
+    async def set_schedule_enabled(self, schedule_id: int, enabled: bool) -> None:
+        """Enable or disable a schedule (a partial body is accepted by /saveSchedule)."""
+        await self.put_command(API_SAVESCHEDULE, {"id": schedule_id, "enabled": enabled})
 
     async def tilt_open(self, shade_id: int):
         """Send the command to open the tilt."""
@@ -937,7 +1728,6 @@ class ESPSomfyAPI:
 
     async def position_tilt(self, shade_id: int, position: int):
         """Send the command to position the shade."""
-        # print(f"Setting tilt position to {position}")
         await self.tilt_command({"shadeId": shade_id, "target": position})
 
     async def sun_flag_off(self, shade_id: int):
@@ -945,7 +1735,7 @@ class ESPSomfyAPI:
         await self.shade_command({"shadeId": shade_id, "command": "flag"})
 
     async def sun_flag_on(self, shade_id: int):
-        """Send the command to turn off the sun flag."""
+        """Send the command to turn on the sun flag."""
         await self.shade_command({"shadeId": shade_id, "command": "sunflag"})
 
     async def sun_flag_group_off(self, group_id: int):
@@ -953,7 +1743,7 @@ class ESPSomfyAPI:
         await self.group_command({"groupId": group_id, "command": "flag"})
 
     async def sun_flag_group_on(self, group_id: int):
-        """Send the command to turn off the sun flag."""
+        """Send the command to turn on the sun flag."""
         await self.group_command({"groupId": group_id, "command": "sunflag"})
 
     async def open_shade(self, shade_id: int):
@@ -970,7 +1760,6 @@ class ESPSomfyAPI:
 
     async def stop_shade(self, shade_id: int):
         """Send the command to stop the shade."""
-        # print(f"STOP ShadeId:{shade_id}")
         await self.shade_command({"shadeId": shade_id, "command": "my"})
 
     async def open_group(self, group_id: int):
@@ -989,12 +1778,6 @@ class ESPSomfyAPI:
         """Send the command to position the shade."""
         await self.shade_command({"shadeId": shade_id, "target": position})
 
-    async def raw_command(self, shade_id: int, command: str, repeat: int):
-        """Send the command to the shade."""
-        await self.shade_command(
-            {"shadeId": shade_id, "command": command, "repeat": repeat}
-        )
-
     async def shade_command(self, data):
         """Send commands to ESPSomfy-RTS via PUT request."""
         await self.put_command(API_SHADECOMMAND, data)
@@ -1011,6 +1794,21 @@ class ESPSomfyAPI:
             API_SETPOSITIONS, {"shadeId": shade_id, "tiltPosition": tilt_position}
         )
 
+    async def set_my_position(
+        self, shade_id: int, position: int, tilt: int | None, learn: bool
+    ) -> None:
+        """Set the favourite (My) position, as a long press on My would.
+
+        Without learn the shade is first brought there; with learn the motor already knows the
+        position and the shade stands on it, so it is only recorded. Served on port 80 only.
+        """
+        if learn and not self.supports_my_learn:
+            raise ota_error("my_learn_unsupported")
+        data: dict[str, Any] = {"shadeId": shade_id, "pos": position, "learn": learn}
+        if tilt is not None:
+            data["tilt"] = tilt
+        await self.put_command(API_SETMYPOSITION, data, base=self._config_url)
+
     async def set_sunny(self, shade_id: int, sunny: bool):
         """Set the sunny condition for the motor."""
         await self.put_command(API_SETSENSOR, {"shadeId": shade_id, "sunny": sunny})
@@ -1019,67 +1817,80 @@ class ESPSomfyAPI:
         """Set the windy condition for the motor."""
         await self.put_command(API_SETSENSOR, {"shadeId": shade_id, "windy": windy})
 
-    async def put_command(self, command, data):
+    async def set_group_sunny(self, group_id: int, sunny: bool):
+        """Send the sun sensor frame to a group."""
+        await self.put_command(API_SETSENSOR, {"groupId": group_id, "sunny": sunny})
+
+    async def set_group_windy(self, group_id: int, windy: bool):
+        """Send the wind sensor frame to a group."""
+        await self.put_command(API_SETSENSOR, {"groupId": group_id, "windy": windy})
+
+    async def _put(self, command: str, data, base: str) -> tuple[int, str]:
+        try:
+            async with self._session.put(
+                f"{base}{command}",
+                json=data,
+                headers=self._headers,
+                timeout=API_TIMEOUT,
+            ) as resp:
+                return resp.status, await resp.text()
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise ota_error("device_unreachable", host=self._host) from err
+
+    @staticmethod
+    def _error_text(text: str) -> str:
+        try:
+            return str(json.loads(text).get("desc", text))
+        except (ValueError, AttributeError):
+            return text
+
+    async def put_command(self, command, data, base: str | None = None):
         """Send a put command to the device, re-authenticating once on a 401.
 
-        The firmware's token is HMAC(secret, "<credentials>:<client IP>"), so a key that
-        was valid can stop being so without anything failing visibly here: the PIN was
-        changed on the device, or Home Assistant's DHCP lease moved. Without this retry
-        the commands simply stopped working until the config entry was reloaded, with a
-        single line in the log and no other symptom.
+        The firmware's token is HMAC(secret, "<credentials>:<client IP>"): a valid key goes
+        stale when the PIN changes or Home Assistant's DHCP lease moves. A refusal raises a
+        translated HomeAssistantError, so the action that asked for it fails visibly.
         """
-        async with self._session.put(
-            f"{self._api_url}{command}", json=data, headers=self._headers
-        ) as resp:
-            if resp.status == 200:
-                return
-            if resp.status != 401:
-                _LOGGER.error(await resp.text())
-                return
-        # 401: the stored key is stale. Log in again and replay the command once. A second
-        # failure is reported and not retried, so a wrong PIN cannot loop on /login and
-        # burn through the firmware's brute-force quota.
+        base = base or self._api_url
+        status, text = await self._put(command, data, base)
+        if status == 200:
+            return text
+        if status != 401:
+            raise ota_error(
+                "command_failed", command=command, status=status, error=self._error_text(text)
+            )
+        # A second failure is not retried: a wrong PIN must not use up the /login quota.
         try:
             self._headers["apikey"] = ""
             await self._do_login(self._login_payload())
-        except (aiohttp.ClientError, LoginError) as err:
-            _LOGGER.error("Could not re-authenticate to replay %s: %s", command, err)
-            return
-        async with self._session.put(
-            f"{self._api_url}{command}", json=data, headers=self._headers
-        ) as retry:
-            if retry.status != 200:
-                _LOGGER.error(await retry.text())
+        except (aiohttp.ClientError, TimeoutError, LoginError) as err:
+            raise ota_error("command_unauthorized", command=command) from err
+        status, text = await self._put(command, data, base)
+        if status != 200:
+            raise ota_error(
+                "command_failed", command=command, status=status, error=self._error_text(text)
+            )
+        return text
 
     async def _do_login(self, data) -> None:
-        """Actually PUT the login request and store the returned apiKey.
-
-        Unlike login(), this is not gated on _canLogin: it is also the retry
-        path discover()/get_initial() use when a v3 "Full"-security device
-        answers 401 before authType is even known (see login() below).
-        """
+        """PUT the login request and store the returned apiKey (not gated on _canLogin)."""
         async with self._session.put(
-            f"{self._api_url}{API_LOGIN}", json=data
+            f"{self._api_url}{API_LOGIN}", json=data, timeout=API_TIMEOUT
         ) as resp:
             if resp.status == 200:
                 result = await resp.json()
                 if result.get("success"):
                     if "apiKey" in result:
-                        self._config["apiKey"] = self._headers["apikey"] = result[
-                            "apiKey"
-                        ]
+                        self._config["apiKey"] = self._headers["apikey"] = result["apiKey"]
                 else:
-                    if "type" in result:
-                        if result["type"] == 1:
-                            raise LoginError(CONF_PIN, "invalid_pin")
-                        if result["type"] == 2:
-                            raise LoginError(CONF_USERNAME, "invalid_password")
+                    if result.get("type") == 1:
+                        raise LoginError(CONF_PIN, "invalid_pin")
+                    if result.get("type") == 2:
+                        raise LoginError(CONF_USERNAME, "invalid_password")
                     raise LoginError(CONF_HOST, "invalid_login")
             elif resp.status == 429:
-                # The firmware's brute-force guard (WebAuth.cpp) - distinct from a real bad
-                # credential so the UI can say "wait N seconds" instead of "wrong password",
-                # which previously pushed people to immediately retry and re-trigger the lock.
-                result = await resp.json()
+                # Brute-force lock: "wait N s", not "wrong password".
+                result = await resp.json(content_type=None)
                 _LOGGER.error("Error logging in: %s", result)
                 raise LoginError(CONF_HOST, "too_many_attempts", result.get("retryAfter", 0))
             else:
@@ -1087,14 +1898,7 @@ class ESPSomfyAPI:
                 raise LoginError(CONF_HOST, "login_error")
 
     async def login(self, data):
-        """Log in to the EPSSomfy hardware device.
-
-        No-op if discover() already bootstrapped an apiKey (v3 "Full"-security
-        devices reject /discovery until authenticated, so discover() logs in
-        itself) -- otherwise this would fire a second, redundant /login PUT
-        right after, burning through the firmware's brute-force attempt quota
-        twice as fast for no benefit.
-        """
+        """Log in to the device, unless discover() already bootstrapped a key."""
         if self._headers.get("apikey"):
             return
         if self._canLogin:
@@ -1109,18 +1913,12 @@ class ESPSomfyAPI:
         await self.put_command(API_TILTCOMMAND, data)
 
     async def ensure_authenticated(self) -> None:
-        """Obtain an api key when the device declares security, without waiting for a 401.
-
-        No-op when security is disabled (authType 0) or when a key is already held -- the
-        latter guard also keeps discover()'s bootstrap from firing a second, redundant
-        /login right after, which would burn the firmware's brute-force quota twice as fast.
-        """
+        """Obtain an api key when the device declares security, without waiting for a 401."""
         if self._headers.get("apikey"):
             return
         if int(self._config.get("authType", 0)) <= 0:
             return
         if not self._has_credentials():
-            # Rien à envoyer : une tentative à vide userait le quota à chaque démarrage.
             _LOGGER.warning(
                 "ESPSomfy-RTS (%s) requires authentication but no credentials are stored for "
                 "this entry: state and commands keep working, configuration-level features "
@@ -1131,9 +1929,8 @@ class ESPSomfyAPI:
             return
         try:
             await self._do_login(self._login_payload())
-        except (aiohttp.ClientError, LoginError) as err:
-            # Degrade instead of failing setup: in "config only" mode the dashboard, the
-            # state and the commands all keep working without a key.
+        except (aiohttp.ClientError, TimeoutError, LoginError) as err:
+            # In "config only" mode, state and commands work without a key: degrade.
             _LOGGER.warning(
                 "ESPSomfy-RTS: could not authenticate, configuration-level features "
                 "(backup, reboot, firmware update, remote addresses) stay unavailable: %s",
@@ -1143,28 +1940,25 @@ class ESPSomfyAPI:
     async def get_initial(self):
         """Get the initial config from ESPSomfy-RTS."""
         try:
-            self._session = aiohttp_client.async_get_clientsession(self.hass)
             url = f"{self._api_url}{API_DISCOVERY}"
-            async with self._session.get(url, headers=self._headers) as resp:
+            async with self._session.get(url, headers=self._headers, timeout=API_TIMEOUT) as resp:
                 if resp.status == 200:
                     data = await resp.json()
                 elif resp.status == 401:
-                    # Same bootstrap as discover(): a "Full"-security device rejects the
-                    # unauthenticated first attempt, so log in with the credentials stored on
-                    # the config entry and retry once.
                     if not self._has_credentials():
-                        # Muet : async_setup_entry lève AuthFailed, l'invite suffit.
+                        # Silent: async_setup_entry raises AuthFailed, the prompt is enough.
                         self._needs_credentials = True
                         return
                     try:
                         await self._do_login(self._login_payload())
                     except LoginError as err:
-                        # 429 n'est pas un mauvais identifiant : verrou temporaire, on
-                        # laisse les reprises faire.
+                        # 429 is not a wrong credential: it is a temporary lock.
                         if len(err.args) > 1 and err.args[1] != "too_many_attempts":
                             self._bad_credentials = True
                         raise
-                    async with self._session.get(url, headers=self._headers) as retry_resp:
+                    async with self._session.get(
+                        url, headers=self._headers, timeout=API_TIMEOUT
+                    ) as retry_resp:
                         if retry_resp.status != 200:
                             _LOGGER.error(await retry_resp.text())
                             return
@@ -1174,32 +1968,25 @@ class ESPSomfyAPI:
                     return
 
             self.apply_data(data)
-            # En "config seule" rien ne répond 401 : on se connecte dès qu'une sécurité est
-            # déclarée. Non fatal, état et commandes marchent sans clé.
+            # In "config only" mode nothing answers 401: log in as soon as a security mode is
+            # declared. Not fatal: state and commands work without a key.
             await self.ensure_authenticated()
-            entry = self.hass.config_entries.async_get_entry(self._config_entry_id)
-            if not self._configured:
-                _LOGGER.debug("ESPSomfy-RTS Setting up entities")
-                await self.hass.config_entries.async_forward_entry_setups(
-                    entry, PLATFORMS
-                )
-                self._configured = True
-        except (aiohttp.ClientError, LoginError) as e:
-            # Setup raises ConfigEntryNotReady with this, and Home Assistant logs that once
-            # and retries quietly; an error here repeated on every retry while the device is off.
-            self.connect_error = e
-            _LOGGER.debug("ESPSomfy-RTS could not authenticate or connect: %s", e)
+            await self.fetch_login_context()
+            self._configured = True
+        except (aiohttp.ClientError, TimeoutError, LoginError) as e:
+            # Shown on the integration card by ConfigEntryNotReady; an error here would repeat on every retry.
+            self.connect_error = str(e) or type(e).__name__
+            _LOGGER.debug("ESPSomfy-RTS could not authenticate or connect: %s", self.connect_error)
 
     async def fetch_release_notes(self, version: str) -> str | None:
-        """Télécharge les notes de version depuis l'API GitHub."""
-        url = f"https://api.github.com/repos/xkain/ESPSomfy-RTS/releases/tags/{version}"
+        """Download the release notes from the GitHub API."""
+        url = f"https://api.github.com/repos/{FW_V2_REPO}/releases/tags/{version}"
         headers = {
             "Accept": "application/vnd.github.v3+json",
-            "User-Agent": "HomeAssistant-ESPSomfyRTS-Integration"
+            "User-Agent": "HomeAssistant-ESPSomfyRTS-Integration",
         }
 
-        # Catégorie "exceptions" : la seule que hassfest laisse en texte libre.
-        # Repli sur l'anglais si la clé manque.
+        # "exceptions" category: the only one hassfest allows as free text.
         prefix = f"component.{DOMAIN}.exceptions.release_notes_"
         translations = await async_get_translations(
             self.hass, self.hass.config.language, "exceptions", integrations=[DOMAIN]
@@ -1210,23 +1997,38 @@ class ESPSomfyAPI:
             )
         banner_text = translations.get(f"{prefix}firmware_banner.message", "")
         banner = f"{banner_text}\n\n---\n\n" if banner_text else ""
-        no_description = translations.get(f"{prefix}no_description.message", "No description available.")
+        no_description = translations.get(
+            f"{prefix}no_description.message", "No description available."
+        )
         fetch_error_status = translations.get(
-            f"{prefix}fetch_error_status.message", "Unable to load release notes (GitHub code: {status})"
+            f"{prefix}fetch_error_status.message",
+            "Unable to load release notes (GitHub code: {status})",
         )
         fetch_error_exception = translations.get(
             f"{prefix}fetch_error_exception.message", "Error while fetching release notes."
         )
 
+        if self.relay_ota:
+            entry = self._catalog_entry(version)
+            if entry and entry.get("notes"):
+                url = str(URL(OTA_CATALOG_URL).join(URL(entry["notes"])))
+                try:
+                    async with self._session.get(url, timeout=API_TIMEOUT) as response:
+                        if response.status == 200:
+                            return banner + (await response.text())
+                        return fetch_error_status.format(status=response.status)
+                except Exception as e:  # noqa: BLE001
+                    _LOGGER.error("Erreur notes de version : %s", e)
+                    return fetch_error_exception
+            return banner + no_description
+
         try:
-            async with self._session.get(url, headers=headers, timeout=10) as response:
+            async with self._session.get(url, headers=headers, timeout=API_TIMEOUT) as response:
                 if response.status == 200:
                     data = await response.json()
-                    # Extrait le texte au format Markdown
-                    body = data.get("body", no_description)
-                    return banner + body
+                    return banner + data.get("body", no_description)
                 return fetch_error_status.format(status=response.status)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             _LOGGER.error("Erreur notes de version : %s", e)
             return fetch_error_exception
 
