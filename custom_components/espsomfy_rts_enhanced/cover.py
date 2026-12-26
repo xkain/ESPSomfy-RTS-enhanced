@@ -361,29 +361,22 @@ class ESPSomfyGroup(CoverGroup, ESPSomfyEntity):
         self._group_id = data["groupId"]
         self._attr_device_class = CoverDeviceClass.SHADE
         self._linked_shade_ids = []
-        self._flip_position = False
+        self._has_inverted_position = False
+        self._awnings_only = False
         self._process_individual = False
-        flipped = 0
-        notflipped = 0
+        awnings = 0
         if "linkedShades" in data:
             for linked_shade in data["linkedShades"]:
-                if (
-                    "shadeType" in linked_shade
-                    and int(linked_shade["shadeType"]) == 3
-                    or (
-                        "flipPosition" in linked_shade
-                        and bool(linked_shade["flipPosition"]) is True
-                    )
-                ):
-                    flipped = flipped + 1
-                else:
-                    notflipped = notflipped + 1
+                # flipPosition only changes the reported position: Up still opens the shade.
+                awning = int(linked_shade.get("shadeType", 0)) == 3
+                awnings += awning
+                if awning or linked_shade.get("flipPosition"):
+                    self._has_inverted_position = True
                 self._linked_shade_ids.append(int(linked_shade["shadeId"]))
         uuid = f"{controller.unique_id}_group{self._group_id}"
-        if flipped > 0 and notflipped == 0:
-            self._flip_position = True
-        elif flipped > 0 and notflipped > 0:
-            self._process_individual = True
+        if awnings:
+            self._awnings_only = awnings == len(self._linked_shade_ids)
+            self._process_individual = not self._awnings_only
         entities = er.async_get(hass)
         shade_ids: list[str] = []
         for entity in er.async_entries_for_config_entry(
@@ -464,7 +457,7 @@ class ESPSomfyGroup(CoverGroup, ESPSomfyEntity):
         """Open the cover."""
         if self._process_individual:
             await super().async_open_cover(kwargs=kwargs)
-        elif self._flip_position:
+        elif self._awnings_only:
             await self._controller.api.close_group(self._group_id)
         else:
             await self._controller.api.open_group(self._group_id)
@@ -473,7 +466,7 @@ class ESPSomfyGroup(CoverGroup, ESPSomfyEntity):
         """Close cover."""
         if self._process_individual:
             await super().async_close_cover(kwargs=kwargs)
-        elif self._flip_position:
+        elif self._awnings_only:
             await self._controller.api.open_group(self._group_id)
         else:
             await self._controller.api.close_group(self._group_id)
@@ -486,8 +479,7 @@ class ESPSomfyGroup(CoverGroup, ESPSomfyEntity):
         """
         if (
             self._controller.api.supports_group_target
-            and not self._flip_position
-            and not self._process_individual
+            and not self._has_inverted_position
         ):
             await self._controller.api.position_group(
                 self._group_id, 100 - int(kwargs[ATTR_POSITION])
