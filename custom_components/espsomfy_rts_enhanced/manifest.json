@@ -10,7 +10,7 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/xkain/ESPSomfy-RTS-enhanced/issues",
   "requirements": [],
-  "version": "3.0.0",
+  "version": "3.1.0-beta.1",
   "zeroconf": [
     {
       "type": "_espsomfy_rts._tcp.local.",
