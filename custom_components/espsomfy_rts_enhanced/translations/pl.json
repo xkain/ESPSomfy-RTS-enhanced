@@ -245,6 +245,14 @@
       },
       "last_backup": {
         "name": "Ostatnia kopia zapasowa"
+      },
+      "closure": {
+        "name": "Zamknięcie",
+        "state": {
+          "open": "Otwarte",
+          "slots": "Szczeliny otwarte",
+          "closed": "Zamknięte"
+        }
       }
     },
     "switch": {
@@ -256,6 +264,9 @@
       },
       "schedule_enabled": {
         "name": "{name} ({time})"
+      },
+      "slots": {
+        "name": "Szczeliny"
       }
     },
     "event": {

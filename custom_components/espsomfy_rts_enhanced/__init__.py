@@ -33,7 +33,7 @@ from .const import (
 )
 from .adoption import CONF_ADOPT_FROM, async_adopt, async_refresh_finish_issue
 from .controller import ESPSomfyAPI, ESPSomfyController
-from .entity import hub_device_info
+from .entity import has_slots, hub_device_info
 from .panel import async_remove_panel, async_setup_panel
 from .registry_sync import async_follow_registry
 
@@ -209,6 +209,8 @@ def _async_remove_orphans(
         }
     sched_re = re.compile(rf"^{re.escape(uid)}_schedule_(\d+)_")
     scene_re = re.compile(rf"^{re.escape(uid)}_scene_(\d+)$")
+    slots_ids = {s["shadeId"] for s in api.shades if "shadeId" in s and has_slots(controller, s)}
+    slots_re = re.compile(rf"^{re.escape(uid)}_(\d+)_(?:closure|slots)$")
     rssi_re = re.compile(rf"^{re.escape(uid)}_(\d+)_remote_rssi_(\d+)$")
     for ent in er.async_entries_for_config_entry(ent_reg, entry.entry_id):
         if schedule_ids is not None and (m := sched_re.match(ent.unique_id)):
@@ -220,6 +222,8 @@ def _async_remove_orphans(
         elif remotes is not None and (m := rssi_re.match(ent.unique_id)):
             if (int(m[1]), int(m[2])) not in remotes:
                 ent_reg.async_remove(ent.entity_id)
+        elif (m := slots_re.match(ent.unique_id)) and int(m[1]) not in slots_ids:
+            ent_reg.async_remove(ent.entity_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

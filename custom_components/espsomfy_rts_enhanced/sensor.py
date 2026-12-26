@@ -47,8 +47,10 @@ from .controller import ESPSomfyController
 from .entity import (
     ESPSomfyEntity,
     async_get_schedule_time_labels,
+    has_slots,
     resolve_schedule_target,
     schedule_time_label,
+    slots_position,
 )
 
 
@@ -421,6 +423,11 @@ async def async_setup_entry(
 
     if "serverId" in data:
         new_entities.append(ESPSomfyLastBackupSensor(controller=controller))
+        new_entities.extend(
+            ESPSomfyClosureSensor(controller, shade)
+            for shade in controller.api.shades
+            if has_slots(controller, shade)
+        )
 
     if new_entities:
         async_add_entities(new_entities)
@@ -859,3 +866,60 @@ class ESPSomfyLastBackupSensor(ESPSomfyEntity, SensorEntity):
     @callback
     def _handle_coordinator_update(self) -> None:
         """The folder lives in Home Assistant: device events do not change it."""
+
+
+class ESPSomfyClosureSensor(ESPSomfyEntity, SensorEntity):
+    """Tell a closed roller shutter from one resting on its sill with the slots open."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "closure"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = ["open", "slots", "closed"]
+
+    def __init__(self, controller: ESPSomfyController, shade: dict) -> None:
+        """Initialize the closure sensor of a shutter."""
+        super().__init__(controller=controller, data=shade)
+        self._shade_id = shade["shadeId"]
+        self._flip = False
+        self._available = True
+        self._attr_native_value = None
+        self._attr_unique_id = f"{controller.unique_id}_{self._shade_id}_closure"
+        self._read(shade)
+
+    def _read(self, data: dict) -> bool:
+        """Follow the position, at rest only: a closing shutter passes through the slots."""
+        self._flip = bool(data.get("flipPosition", self._flip))
+        if "position" not in data or int(data.get("direction", 0)) != 0:
+            return False
+        position = int(data["position"])
+        if position == slots_position(self._flip):
+            value = "slots"
+        else:
+            value = "closed" if position == (0 if self._flip else 100) else "open"
+        if value == self._attr_native_value:
+            return False
+        self._attr_native_value = value
+        return True
+
+    def _handle_coordinator_update(self) -> None:
+        """Handle updated data from the coordinator."""
+        d = self.controller.data
+        evt = d.get("event", "")
+        if evt == EVT_CONNECTED:
+            if "connected" in d and self._available != bool(d["connected"]):
+                self._available = bool(d["connected"])
+                self.async_write_ha_state()
+        elif evt == EVT_SHADESTATE and d.get("shadeId") == self._shade_id and self._read(d):
+            self.async_write_ha_state()
+
+    @property
+    def icon(self) -> str:
+        """Icon of the shutter."""
+        if self._attr_native_value == "open":
+            return "mdi:window-shutter-open"
+        return "mdi:window-shutter"
+
+    @property
+    def available(self) -> bool:
+        """Indicates whether the device is connected."""
+        return self._available

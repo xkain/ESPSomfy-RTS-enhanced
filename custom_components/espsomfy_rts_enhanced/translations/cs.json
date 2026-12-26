@@ -245,6 +245,14 @@
       },
       "last_backup": {
         "name": "Poslední záloha"
+      },
+      "closure": {
+        "name": "Stav zavření",
+        "state": {
+          "open": "Otevřeno",
+          "slots": "Štěrbiny otevřené",
+          "closed": "Zavřeno"
+        }
       }
     },
     "switch": {
@@ -256,6 +264,9 @@
       },
       "schedule_enabled": {
         "name": "{name} ({time})"
+      },
+      "slots": {
+        "name": "Štěrbiny"
       }
     },
     "event": {

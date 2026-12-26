@@ -245,6 +245,14 @@
       },
       "last_backup": {
         "name": "Ultimo backup"
+      },
+      "closure": {
+        "name": "Chiusura",
+        "state": {
+          "open": "Aperto",
+          "slots": "Fessure aperte",
+          "closed": "Chiuso"
+        }
       }
     },
     "switch": {
@@ -256,6 +264,9 @@
       },
       "schedule_enabled": {
         "name": "{name} ({time})"
+      },
+      "slots": {
+        "name": "Fessure"
       }
     },
     "event": {

@@ -34,6 +34,25 @@ def hub_device_info(controller: ESPSomfyController) -> dict[str, Any]:
     return info
 
 
+def has_slots(controller: ESPSomfyController, shade: dict[str, Any]) -> bool:
+    """True for a roller shutter whose slat packing is timed both ways.
+
+    Its last percent is then the slots: 1 % in Home Assistant is landed with the slots open.
+    """
+    return (
+        controller.api.supports_slots
+        and shade.get("shadeType") == 4
+        and not shade.get("tiltType")
+        and (shade.get("slackUp") or 0) > 0
+        and (shade.get("slackDown") or 0) > 0
+    )
+
+
+def slots_position(flip: bool) -> int:
+    """Position of the open slots, in the firmware's sense."""
+    return 1 if flip else 99
+
+
 def resolve_schedule_target(
     controller: ESPSomfyController, target_type: str, target_id: int
 ) -> dict:

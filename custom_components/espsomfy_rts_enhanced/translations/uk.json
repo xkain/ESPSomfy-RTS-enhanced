@@ -245,6 +245,14 @@
       },
       "last_backup": {
         "name": "Остання резервна копія"
+      },
+      "closure": {
+        "name": "Закриття",
+        "state": {
+          "open": "Відкрито",
+          "slots": "Просвіти відкриті",
+          "closed": "Закрито"
+        }
       }
     },
     "switch": {
@@ -256,6 +264,9 @@
       },
       "schedule_enabled": {
         "name": "{name} ({time})"
+      },
+      "slots": {
+        "name": "Просвіти"
       }
     },
     "event": {

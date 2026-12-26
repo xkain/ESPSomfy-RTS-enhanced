@@ -245,6 +245,14 @@
       },
       "last_backup": {
         "name": "Última cópia de segurança"
+      },
+      "closure": {
+        "name": "Fecho",
+        "state": {
+          "open": "Aberto",
+          "slots": "Frestas abertas",
+          "closed": "Fechado"
+        }
       }
     },
     "switch": {
@@ -256,6 +264,9 @@
       },
       "schedule_enabled": {
         "name": "{name} ({time})"
+      },
+      "slots": {
+        "name": "Frestas"
       }
     },
     "event": {

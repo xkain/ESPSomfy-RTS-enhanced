@@ -245,6 +245,14 @@
       },
       "last_backup": {
         "name": "Dernière sauvegarde"
+      },
+      "closure": {
+        "name": "Fermeture",
+        "state": {
+          "open": "Ouvert",
+          "slots": "Ajours ouverts",
+          "closed": "Fermé"
+        }
       }
     },
     "switch": {
@@ -256,6 +264,9 @@
       },
       "schedule_enabled": {
         "name": "{name} ({time})"
+      },
+      "slots": {
+        "name": "Ajours"
       }
     },
     "event": {

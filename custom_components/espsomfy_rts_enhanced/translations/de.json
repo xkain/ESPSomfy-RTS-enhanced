@@ -245,6 +245,14 @@
       },
       "last_backup": {
         "name": "Letzte Sicherung"
+      },
+      "closure": {
+        "name": "Schließzustand",
+        "state": {
+          "open": "Offen",
+          "slots": "Lichtschlitze offen",
+          "closed": "Geschlossen"
+        }
       }
     },
     "switch": {
@@ -256,6 +264,9 @@
       },
       "schedule_enabled": {
         "name": "{name} ({time})"
+      },
+      "slots": {
+        "name": "Lichtschlitze"
       }
     },
     "event": {

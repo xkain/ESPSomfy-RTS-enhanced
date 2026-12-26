@@ -245,6 +245,14 @@
       },
       "last_backup": {
         "name": "Son yedek"
+      },
+      "closure": {
+        "name": "Kapanma durumu",
+        "state": {
+          "open": "Açık",
+          "slots": "Işık aralıkları açık",
+          "closed": "Kapalı"
+        }
       }
     },
     "switch": {
@@ -256,6 +264,9 @@
       },
       "schedule_enabled": {
         "name": "{name} ({time})"
+      },
+      "slots": {
+        "name": "Işık aralıkları"
       }
     },
     "event": {

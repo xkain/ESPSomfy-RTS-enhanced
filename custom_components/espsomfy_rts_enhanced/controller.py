@@ -797,6 +797,14 @@ class ESPSomfyAPI:
         return self._config.get("groupTarget") is True
 
     @property
+    def supports_slots(self) -> bool:
+        """True when 1 % means landed with the slots open (announced by /discovery).
+
+        v3.0.0-beta.1 already sends the slat packing times, but 1 % there lifts the shutter.
+        """
+        return self._config.get("slotsTarget") is True
+
+    @property
     def supports_home_command(self) -> bool:
         """True when the firmware runs whole-home commands itself (announced by /discovery)."""
         return self._config.get("homeCommand") is True
@@ -1465,7 +1473,7 @@ class ESPSomfyAPI:
         """Apply the returned data to the configuration."""
         self._config["serverId"] = data["serverId"]
         self._config["model"] = data["model"]
-        for key in ("chipModel", "connType", "checkForUpdate", "memory", "groupTarget", "homeCommand", "homeName"):
+        for key in ("chipModel", "connType", "checkForUpdate", "memory", "groupTarget", "slotsTarget", "homeCommand", "homeName"):
             if key in data:
                 self._config[key] = data[key]
         for key in ("rooms", "shades", "groups"):

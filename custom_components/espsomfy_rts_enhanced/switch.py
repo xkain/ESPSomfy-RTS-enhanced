@@ -24,8 +24,10 @@ from .controller import ESPSomfyController, ota_error
 from .entity import (
     ESPSomfyEntity,
     async_get_schedule_time_labels,
+    has_slots,
     resolve_schedule_target,
     schedule_time_label,
+    slots_position,
 )
 
 
@@ -60,6 +62,12 @@ async def async_setup_entry(
                             )
             except KeyError:
                 pass
+
+        new_entities.extend(
+            ESPSomfySlotsSwitch(controller, shade)
+            for shade in controller.api.shades
+            if has_slots(controller, shade)
+        )
 
         for group in controller.api.groups:
             try:
@@ -104,6 +112,60 @@ async def _delete_schedule(entity: SwitchEntity, call: ServiceCall) -> None:
     if not isinstance(entity, ESPSomfyScheduleSwitch):
         raise ota_error("not_a_schedule", entity_id=entity.entity_id)
     await entity.controller.api.delete_schedule(entity.schedule_id)
+
+
+class ESPSomfySlotsSwitch(ESPSomfyEntity, SwitchEntity):
+    """Rest a roller shutter on its sill with the slots open, or close it fully."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "slots"
+    _attr_icon = "mdi:window-shutter"
+
+    def __init__(self, controller: ESPSomfyController, shade: dict) -> None:
+        """Initialize the slots switch of a shutter."""
+        super().__init__(controller=controller, data=shade)
+        self._shade_id = shade["shadeId"]
+        self._flip = False
+        self._available = True
+        self._attr_is_on = False
+        self._attr_unique_id = f"{controller.unique_id}_{self._shade_id}_slots"
+        self._read(shade)
+
+    def _read(self, data: dict) -> bool:
+        """Follow the target while moving, so the switch does not flip back on the way."""
+        self._flip = bool(data.get("flipPosition", self._flip))
+        key = "target" if int(data.get("direction", 0)) != 0 else "position"
+        if key not in data:
+            return False
+        is_on = int(data[key]) == slots_position(self._flip)
+        changed = is_on != self._attr_is_on
+        self._attr_is_on = is_on
+        return changed
+
+    def _handle_coordinator_update(self) -> None:
+        """Handle updated data from the coordinator."""
+        d = self.controller.data
+        evt = d.get("event", "")
+        if evt == EVT_CONNECTED:
+            if "connected" in d and self._available != bool(d["connected"]):
+                self._available = bool(d["connected"])
+                self.async_write_ha_state()
+        elif evt == EVT_SHADESTATE and d.get("shadeId") == self._shade_id and self._read(d):
+            self.async_write_ha_state()
+
+    @property
+    def available(self) -> bool:
+        """Indicates whether the device is connected."""
+        return self._available
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Ask for the position where the slots are open."""
+        await self.controller.api.position_shade(self._shade_id, slots_position(self._flip))
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Close the shutter, only from the slots: turning everything off must not lower it."""
+        if self._attr_is_on:
+            await self.controller.api.close_shade(self._shade_id)
 
 
 class ESPSomfySunSwitch(ESPSomfyEntity, SwitchEntity):

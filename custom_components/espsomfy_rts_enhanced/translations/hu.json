@@ -245,6 +245,14 @@
       },
       "last_backup": {
         "name": "Utolsó mentés"
+      },
+      "closure": {
+        "name": "Zártság",
+        "state": {
+          "open": "Nyitva",
+          "slots": "Fényrések nyitva",
+          "closed": "Zárva"
+        }
       }
     },
     "switch": {
@@ -256,6 +264,9 @@
       },
       "schedule_enabled": {
         "name": "{name} ({time})"
+      },
+      "slots": {
+        "name": "Fényrések"
       }
     },
     "event": {

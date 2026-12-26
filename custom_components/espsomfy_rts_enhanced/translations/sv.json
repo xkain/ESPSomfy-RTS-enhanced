@@ -245,6 +245,14 @@
       },
       "last_backup": {
         "name": "Senaste säkerhetskopia"
+      },
+      "closure": {
+        "name": "Stängning",
+        "state": {
+          "open": "Öppen",
+          "slots": "Ljusspringor öppna",
+          "closed": "Stängd"
+        }
       }
     },
     "switch": {
@@ -256,6 +264,9 @@
       },
       "schedule_enabled": {
         "name": "{name} ({time})"
+      },
+      "slots": {
+        "name": "Ljusspringor"
       }
     },
     "event": {

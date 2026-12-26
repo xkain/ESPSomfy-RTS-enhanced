@@ -245,6 +245,14 @@
       },
       "last_backup": {
         "name": "Laatste back-up"
+      },
+      "closure": {
+        "name": "Sluiting",
+        "state": {
+          "open": "Open",
+          "slots": "Lichtspleten open",
+          "closed": "Gesloten"
+        }
       }
     },
     "switch": {
@@ -256,6 +264,9 @@
       },
       "schedule_enabled": {
         "name": "{name} ({time})"
+      },
+      "slots": {
+        "name": "Lichtspleten"
       }
     },
     "event": {

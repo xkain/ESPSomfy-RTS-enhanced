@@ -245,6 +245,14 @@
       },
       "last_backup": {
         "name": "Seneste sikkerhedskopi"
+      },
+      "closure": {
+        "name": "Lukning",
+        "state": {
+          "open": "Åben",
+          "slots": "Lysspalter åbne",
+          "closed": "Lukket"
+        }
       }
     },
     "switch": {
@@ -256,6 +264,9 @@
       },
       "schedule_enabled": {
         "name": "{name} ({time})"
+      },
+      "slots": {
+        "name": "Lysspalter"
       }
     },
     "event": {
