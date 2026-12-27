@@ -48,6 +48,7 @@ from .const import (
     API_SAVESCHEDULE,
     API_ADDGROUP,
     API_ADDSCHEDULE,
+    API_DELETEGROUP,
     API_DELETESCHEDULE,
     API_SAVEGROUP,
     API_SAVESHADE,
@@ -1722,6 +1723,15 @@ class ESPSomfyAPI:
             base=self._config_url,
         )
         self._merge(self.groups, "groupId", json.loads(text))
+
+    async def delete_free_group(self, group_id: int) -> None:
+        """Delete a group no motor has learnt; the device deletes its schedules with it."""
+        await self.refresh_pairing()
+        group = next((g for g in self.groups if g.get("groupId") == group_id), {})
+        if group.get("groupType") != 1 or group.get("pairedShades"):
+            raise ota_error("group_not_free")
+        await self.put_command(API_DELETEGROUP, {"groupId": group_id}, base=self._config_url)
+        self.groups[:] = [g for g in self.groups if g.get("groupId") != group_id]
 
     async def delete_schedule(self, schedule_id: int) -> None:
         """Delete a schedule on the device."""

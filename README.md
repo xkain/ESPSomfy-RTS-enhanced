@@ -90,7 +90,7 @@
 > Six tabs: **Equipment**, **Groups**, **Scenes**, **Schedules**, **Backups** and **Device**. It opens from the button at the top of the integration page, next to **Add hub**, in **Settings › Devices & services**; a switch in the Device tab adds it to the sidebar. Administrators only. Its cards show state and settings; clicking a name opens Home Assistant's control dialog.
 >
 > - **Equipment**: name, room, up and down travel times, tilt time, inverted commands and inverted position.
-> - **Groups**: name, room and type. With firmware v3, a free group is created here and its members are ticked in a list. The members of a paired group are linked in the device interface, which pairs them with the group.
+> - **Groups**: name, room and type. With firmware v3, a free group is created here and its members are ticked in a list; it can be deleted here too. The members of a paired group are linked in the device interface, which pairs them with the group.
 >
 > #### Backups and updates
 >

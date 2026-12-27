@@ -34,7 +34,13 @@ from .const import (
     SIGNAL_PANEL_SCENE,
 )
 from .controller import ESPSomfyController, name_fits, ota_error
-from .schedules import _same, async_store_schedule, schedule_fields, target_converters
+from .schedules import (
+    _same,
+    async_store_schedule,
+    reversed_by_device,
+    schedule_fields,
+    target_converters,
+)
 
 PANEL_PATH = "espsomfy-rts"
 STATIC_URL = f"/{DOMAIN}_panel"
@@ -277,6 +283,7 @@ async def ws_state(hass: HomeAssistant, controller: ESPSomfyController, msg: dic
                 ),
                 "flip_commands": bool(s.get("flipCommands")),
                 "flip_position": bool(s.get("flipPosition")),
+                "opposite": reversed_by_device(s),
                 "entity_id": _cover(ent_reg, f"{uid}_{s['shadeId']}"),
             }
             for s in shades
@@ -426,6 +433,13 @@ async def ws_add_group(hass: HomeAssistant, controller: ESPSomfyController, msg:
     _changed(hass, controller)
 
 
+@_command("delete_group", {vol.Required("group_id"): int})
+async def ws_delete_group(hass: HomeAssistant, controller: ESPSomfyController, msg: dict) -> None:
+    """Delete a free group. A paired one goes in the device interface: its motors must forget it."""
+    await controller.api.delete_free_group(msg["group_id"])
+    _changed(hass, controller)
+
+
 @_command(
     "save_schedule",
     {
@@ -549,6 +563,7 @@ COMMANDS = (
     ws_save_shade,
     ws_save_group,
     ws_add_group,
+    ws_delete_group,
     ws_save_schedule,
     ws_delete_schedule,
     ws_enable_schedule,

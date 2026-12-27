@@ -469,6 +469,17 @@ class EspsomfyRtsPanel extends HTMLElement {
       .join("");
   }
 
+  /** Names the members that open the other way from the rest, the fewer of the two sides. */
+  _mixedBanner(members) {
+    const shades = members.map((id) => this._data.shades.find((s) => s.id === id));
+    const opposite = shades.filter((s) => s?.opposite);
+    const others = shades.filter((s) => !s?.opposite);
+    if (!opposite.length || !others.length) return "";
+    const side = others.length < opposite.length && others.every(Boolean) ? others : opposite;
+    const names = new Intl.ListFormat(this._lang, { type: "conjunction" }).format(side.map((s) => this._t("quoted", { name: s.name })));
+    return `<div class="banner">${esc(this._t(side.length > 1 ? "group_mixed_many" : "group_mixed_one", { names }))}</div>`;
+  }
+
   _memberPicker(g) {
     const rows = this._byRoom(this._data.shades)
       .map(
@@ -482,7 +493,7 @@ class EspsomfyRtsPanel extends HTMLElement {
       .join("");
     return `<div class="f"><span class="lb">${esc(this._t("members"))}</span>
       <div class="note" style="margin-bottom:10px">${esc(this._t(g.paired.length ? "members_pairing" : "members_free"))}</div>
-      <div class="pick">${rows}</div></div>`;
+      <div class="pick">${rows}</div><div id="mixed">${this._mixedBanner(g.members)}</div></div>`;
   }
 
   _pickedMembers() {
@@ -537,7 +548,7 @@ class EspsomfyRtsPanel extends HTMLElement {
             <div>${this._nameButton(g.name, g.entity_id)}<div class="sub">${esc(this._roomName(g.room))} · ${esc(this._t("members_count", { n: g.members.length }))}</div>${g.free === null ? "" : `<span class="tag type ${g.free ? "" : "paired"}">${esc(this._t(g.free ? "group_free" : "group_paired"))}</span>`}</div>
             <button class="ib" data-act="edit" data-kind="group" data-id="${g.id}" title="${esc(this._t("edit"))}">${icon("pen", "s")}</button>
           </div>
-          ${g.schedulable ? "" : `<div class="banner">${esc(this._t("group_mixed"))}</div>`}
+          ${this._mixedBanner(g.members)}
           <div class="chips">${this._memberChips(g.members)}</div>
           <div class="ctl" style="margin-top:10px"><span class="sub" data-pos="${esc(g.entity_id || "")}"></span></div>
         </div>`
@@ -830,6 +841,7 @@ class EspsomfyRtsPanel extends HTMLElement {
         ${this._toggle("flip_position", this._t("flip_position"), this._t("flip_position_help"), s.flip_position)}`;
     } else if (kind === "group") {
       const g = d.groups.find((x) => x.id === id) || { name: "", room: 0, members: [], paired: [], free: true };
+      canDelete = id !== undefined && g.free && !g.paired.length;
       title = id === undefined ? this._t("new_free_group") : this._t("edit_named", { name: g.name });
       body = `${this._nameField(g.name)}${this._roomField(g.room)}
         ${g.free ? this._memberPicker(g) : `<div class="f"><span class="lb">${esc(this._t("members"))}</span><div class="chips" style="margin-top:0">${this._memberChips(g.members)}</div>
@@ -874,7 +886,7 @@ class EspsomfyRtsPanel extends HTMLElement {
     const drawer = this.shadowRoot.getElementById("drawer");
     drawer.innerHTML = `<div class="dr-head"><h3>${esc(title)}</h3><button class="ib" data-act="close" aria-label="${esc(this._t("close"))}">${icon("close")}</button></div>
       <div class="dr-body"><div class="err hide" id="err"></div>${body}</div>
-      <div class="dr-foot">${canDelete ? `<button class="btn danger" data-act="delete-schedule">${icon("del", "s")}${esc(this._t("delete"))}</button>` : ""}
+      <div class="dr-foot">${canDelete ? `<button class="btn danger" data-act="delete-${kind}">${icon("del", "s")}${esc(this._t("delete"))}</button>` : ""}
         <div class="r"><button class="btn" data-act="close">${esc(this._t("cancel"))}</button><button class="btn fill" data-act="save" id="save">${esc(this._t("save"))}</button></div></div>`;
     this.setAttribute("editing", "");
     this._checkName();
@@ -1055,6 +1067,16 @@ class EspsomfyRtsPanel extends HTMLElement {
         this._hass.callService("scene", "turn_on", { entity_id: sc.entity_id });
         break;
       }
+      case "delete-group": {
+        const g = this._data.groups.find((x) => x.id === this._edit.id);
+        const n = (this._data.schedules || []).filter((s) => s.target === `group:${g.id}`).length;
+        const text = this._t("confirm_delete_group", { name: g.name }) + (n ? ` ${this._t("confirm_delete_group_schedules", { n })}` : "");
+        if (await this._confirm(text, this._t("delete"))) {
+          this._close();
+          await this._run(this._ws("delete_group", { entry_id, group_id: g.id }), this._t("group_deleted"));
+        }
+        break;
+      }
       case "delete-schedule":
         if (await this._confirm(this._t("confirm_delete_schedule"), this._t("delete"))) {
           const id = this._edit.id;
@@ -1125,6 +1147,11 @@ class EspsomfyRtsPanel extends HTMLElement {
       const action = root.querySelector("#action .on")?.dataset.action;
       root.getElementById("f-action").classList.toggle("hide", isScene);
       root.getElementById("f-pos").classList.toggle("hide", isScene || action === "my");
+    } else if (t.dataset.member) {
+      const shown = new Set(this._data.shades.map((s) => s.id));
+      const g = this._data.groups.find((x) => x.id === this._edit.id);
+      const hidden = (g?.members || []).filter((id) => !shown.has(id));
+      this.shadowRoot.getElementById("mixed").innerHTML = this._mixedBanner([...hidden, ...this._pickedMembers()]);
     } else if (t.dataset.act === "device") {
       this._entry = t.value;
       try {
