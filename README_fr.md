@@ -90,7 +90,7 @@
 > Six onglets : **Équipements**, **Groupes**, **Scènes**, **Plannings**, **Sauvegardes** et **Appareil**. Il s'ouvre par le bouton en haut de la page de l'intégration, à côté de **Ajouter un hub**, dans **Paramètres › Appareils et services** ; un interrupteur de l'onglet Appareil l'ajoute à la barre latérale. Réservé aux administrateurs. Ses cartes montrent l'état et les réglages ; un clic sur un nom ouvre la fenêtre de commande de Home Assistant.
 >
 > - **Équipements** : nom, pièce, temps de montée et de descente, temps d'inclinaison, inversion des commandes et inversion de la position.
-> - **Groupes** : nom, pièce et type. Avec le micrologiciel v3, un groupe libre se crée ici et ses membres se cochent dans une liste ; le premier groupe d'un appareil se crée dans son interface. Les membres d'un groupe appairé se lient dans l'interface de l'appareil, qui les appaire au groupe.
+> - **Groupes** : nom, pièce et type. Avec le micrologiciel v3, un groupe libre se crée ici et ses membres se cochent dans une liste. Les membres d'un groupe appairé se lient dans l'interface de l'appareil, qui les appaire au groupe.
 >
 > #### Sauvegardes et mises à jour
 >

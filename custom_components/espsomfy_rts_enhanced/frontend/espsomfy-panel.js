@@ -525,10 +525,10 @@ class EspsomfyRtsPanel extends HTMLElement {
 
   _groupsView() {
     const groups = this._data.groups;
-    if (!groups.length) return `<div class="card empty">${esc(this._t("no_groups"))}</div>`;
     const add = this._data.free_groups
       ? `<div class="sec"><h2></h2><button class="btn fill" data-act="edit" data-kind="group">${icon("plus", "s")}${esc(this._t("add_free_group"))}</button></div>`
       : "";
+    if (!groups.length) return `${add}<div class="card empty">${esc(this._t("no_groups"))}</div>`;
     return `${add}<div class="grid">${groups
       .map(
         (g) => `<div class="card gr">

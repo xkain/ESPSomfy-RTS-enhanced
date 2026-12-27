@@ -792,12 +792,14 @@ class ESPSomfyAPI:
 
     @property
     def supports_free_groups(self) -> bool:
-        """True when a group of the device carries a type.
+        """True when the device knows groups that need no pairing.
 
-        Older firmware would ignore the type and create a group whose members never learnt its
-        address. A device without any group cannot be told apart from them.
+        Announced by /discovery, or shown by the type of an existing group. Older firmware
+        would ignore the type and create a group whose members never learnt its address.
         """
-        return any("groupType" in g for g in self.groups)
+        return self._config.get("freeGroups") is True or any(
+            "groupType" in g for g in self.groups
+        )
 
     @property
     def supports_group_target(self) -> bool:
@@ -1485,7 +1487,7 @@ class ESPSomfyAPI:
         """Apply the returned data to the configuration."""
         self._config["serverId"] = data["serverId"]
         self._config["model"] = data["model"]
-        for key in ("chipModel", "connType", "checkForUpdate", "memory", "groupTarget", "slotsTarget", "homeCommand", "homeName"):
+        for key in ("chipModel", "connType", "checkForUpdate", "memory", "groupTarget", "freeGroups", "slotsTarget", "homeCommand", "homeName"):
             if key in data:
                 self._config[key] = data[key]
         for key in ("rooms", "shades", "groups"):
