@@ -1704,17 +1704,7 @@ class ESPSomfyAPI:
 
     async def add_free_group(self, name: str, room_id: int, members: list[int]) -> None:
         """Create a group whose members need no pairing."""
-        async with self._session.get(
-            f"{self._config_url}{API_NEXTGROUP}", headers=self._headers, timeout=API_TIMEOUT
-        ) as resp:
-            if resp.status != 200:
-                raise ota_error(
-                    "command_failed",
-                    command=API_NEXTGROUP,
-                    status=resp.status,
-                    error=self._error_text(await resp.text()),
-                )
-            free_slot = await resp.json(content_type=None)
+        free_slot = json.loads(await self.put_command(API_NEXTGROUP, {}, base=self._config_url))
         if free_slot.get("groupId") == 255:
             raise ota_error("group_limit")
         first = next((s for s in self.shades if s.get("shadeId") == members[0]), {})
