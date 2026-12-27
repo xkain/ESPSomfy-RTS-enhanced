@@ -633,6 +633,15 @@
     "not_a_schedule": {
       "message": "{entity_id} is not a schedule."
     },
+    "group_needs_member": {
+      "message": "Choose at least one piece of equipment."
+    },
+    "group_limit": {
+      "message": "The device cannot hold any more groups: delete one in its interface first."
+    },
+    "group_not_free": {
+      "message": "The equipment of a paired group is changed in the device interface, which pairs it."
+    },
     "schedule_needs_target": {
       "message": "Choose an equipment or a group."
     },

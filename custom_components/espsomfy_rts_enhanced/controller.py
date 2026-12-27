@@ -42,9 +42,11 @@ from .const import (
     API_DISCOVERY,
     API_GROUPCOMMAND,
     API_GROUPS,
+    API_NEXTGROUP,
     API_HOMECOMMAND,
     API_LOGIN,
     API_SAVESCHEDULE,
+    API_ADDGROUP,
     API_ADDSCHEDULE,
     API_DELETESCHEDULE,
     API_SAVEGROUP,
@@ -593,6 +595,7 @@ class ESPSomfyController(DataUpdateCoordinator):
             if self.api.follow_shade_name(data):
                 async_dispatcher_send(self.hass, SIGNAL_PANEL, self.config_entry_id)
         elif evt == EVT_GROUPSTATE and "groupId" in data:
+            self.api.follow_group_type(data)
             self._sync_device_name(
                 f"group_{self.unique_id}_{data['groupId']}", data.get("name")
             )
@@ -786,6 +789,15 @@ class ESPSomfyAPI:
         if self.schedules is None:
             return True
         return any(s.get("id") == schedule_id for s in self.schedules)
+
+    @property
+    def supports_free_groups(self) -> bool:
+        """True when a group of the device carries a type.
+
+        Older firmware would ignore the type and create a group whose members never learnt its
+        address. A device without any group cannot be told apart from them.
+        """
+        return any("groupType" in g for g in self.groups)
 
     @property
     def supports_group_target(self) -> bool:
@@ -1688,6 +1700,37 @@ class ESPSomfyAPI:
         )
         self._merge(self.groups, "groupId", json.loads(text))
 
+    async def add_free_group(self, name: str, room_id: int, members: list[int]) -> None:
+        """Create a group whose members need no pairing."""
+        async with self._session.get(
+            f"{self._config_url}{API_NEXTGROUP}", headers=self._headers, timeout=API_TIMEOUT
+        ) as resp:
+            if resp.status != 200:
+                raise ota_error(
+                    "command_failed",
+                    command=API_NEXTGROUP,
+                    status=resp.status,
+                    error=self._error_text(await resp.text()),
+                )
+            free_slot = await resp.json(content_type=None)
+        if free_slot.get("groupId") == 255:
+            raise ota_error("group_limit")
+        first = next((s for s in self.shades if s.get("shadeId") == members[0]), {})
+        text = await self.put_command(
+            API_ADDGROUP,
+            {
+                "name": name,
+                "roomId": room_id,
+                "remoteAddress": free_slot["remoteAddress"],
+                "bitLength": first.get("bitLength") or free_slot["bitLength"],
+                "proto": free_slot["proto"],
+                "groupType": 1,
+                "linkedShades": members,
+            },
+            base=self._config_url,
+        )
+        self._merge(self.groups, "groupId", json.loads(text))
+
     async def delete_schedule(self, schedule_id: int) -> None:
         """Delete a schedule on the device."""
         await self.put_command(API_DELETESCHEDULE, {"id": schedule_id}, base=self._config_url)
@@ -1706,6 +1749,29 @@ class ESPSomfyAPI:
         before = {s.get("shadeId") for s in known.get("linkedShades") or []}
         after = {s.get("shadeId") if isinstance(s, dict) else s for s in data["shades"]}
         return before != after
+
+    def follow_group_type(self, data: dict) -> None:
+        """Keep the cached type of a group: pairing its members on the device changes it."""
+        known = next((g for g in self.groups if g.get("groupId") == data["groupId"]), None)
+        if known is not None and "groupType" in data:
+            known["groupType"] = data["groupType"]
+
+    async def refresh_pairing(self) -> None:
+        """Read which members of the free groups are already paired: groupState does not say it."""
+        if not any(g.get("groupType") == 1 for g in self.groups):
+            return
+        try:
+            async with self._session.get(
+                f"{self._api_url}{API_GROUPS}", headers=self._headers, timeout=API_TIMEOUT
+            ) as resp:
+                fresh = await resp.json() if resp.status == 200 else []
+        except (aiohttp.ClientError, TimeoutError):
+            return
+        by_id = {g.get("groupId"): g for g in fresh}
+        for known in self.groups:
+            if (group := by_id.get(known.get("groupId"))) and "groupType" in group:
+                known["groupType"] = group["groupType"]
+                known["pairedShades"] = group.get("pairedShades", 0)
 
     def follow_shade_name(self, data: dict) -> bool:
         """Keep the cached name of a shade renamed on the device; True when it changed."""

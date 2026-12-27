@@ -633,6 +633,15 @@
     "not_a_schedule": {
       "message": "{entity_id} is geen schema."
     },
+    "group_needs_member": {
+      "message": "Kies minstens één apparaat."
+    },
+    "group_limit": {
+      "message": "De controller kan geen groepen meer bevatten: verwijder er eerst een in de interface."
+    },
+    "group_not_free": {
+      "message": "De apparaten van een gekoppelde groep wijzig je in de interface van de controller, die ze koppelt."
+    },
     "schedule_needs_target": {
       "message": "Kies een apparaat of een groep."
     },

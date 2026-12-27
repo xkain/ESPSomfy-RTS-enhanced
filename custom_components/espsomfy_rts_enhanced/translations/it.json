@@ -633,6 +633,15 @@
     "not_a_schedule": {
       "message": "{entity_id} non è una programmazione."
     },
+    "group_needs_member": {
+      "message": "Scegli almeno un dispositivo."
+    },
+    "group_limit": {
+      "message": "L'apparecchio non può contenere altri gruppi: eliminane uno nella sua interfaccia."
+    },
+    "group_not_free": {
+      "message": "I dispositivi di un gruppo abbinato si cambiano nell'interfaccia dell'apparecchio, che li abbina."
+    },
     "schedule_needs_target": {
       "message": "Scegli un dispositivo o un gruppo."
     },

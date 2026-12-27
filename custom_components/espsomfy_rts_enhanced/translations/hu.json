@@ -633,6 +633,15 @@
     "not_a_schedule": {
       "message": "{entity_id} nem ütemezés."
     },
+    "group_needs_member": {
+      "message": "Válasszon legalább egy eszközt."
+    },
+    "group_limit": {
+      "message": "A vezérlőn nem fér el több csoport: előbb töröljön egyet a felületén."
+    },
+    "group_not_free": {
+      "message": "A párosított csoport eszközei a vezérlő felületén módosíthatók, amely párosítja őket."
+    },
     "schedule_needs_target": {
       "message": "Válassz egy eszközt vagy egy csoportot."
     },

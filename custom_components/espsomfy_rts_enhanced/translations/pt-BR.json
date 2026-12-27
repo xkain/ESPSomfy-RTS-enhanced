@@ -633,6 +633,15 @@
     "not_a_schedule": {
       "message": "{entity_id} não é um agendamento."
     },
+    "group_needs_member": {
+      "message": "Escolha pelo menos um equipamento."
+    },
+    "group_limit": {
+      "message": "O controlador não aceita mais grupos: elimine um na sua interface."
+    },
+    "group_not_free": {
+      "message": "Os equipamentos de um grupo emparelhado alteram-se na interface do controlador, que os emparelha."
+    },
     "schedule_needs_target": {
       "message": "Escolha um equipamento ou um grupo."
     },

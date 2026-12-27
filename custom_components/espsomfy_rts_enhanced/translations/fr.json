@@ -633,6 +633,15 @@
     "not_a_schedule": {
       "message": "{entity_id} n'est pas un planning."
     },
+    "group_needs_member": {
+      "message": "Choisissez au moins un équipement."
+    },
+    "group_limit": {
+      "message": "L'appareil ne peut pas contenir plus de groupes : supprimez-en un dans son interface."
+    },
+    "group_not_free": {
+      "message": "Les équipements d'un groupe appairé se changent dans l'interface de l'appareil, qui les appaire."
+    },
     "schedule_needs_target": {
       "message": "Choisissez un équipement ou un groupe."
     },

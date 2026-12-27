@@ -633,6 +633,15 @@
     "not_a_schedule": {
       "message": "{entity_id} není plán."
     },
+    "group_needs_member": {
+      "message": "Vyberte alespoň jedno zařízení."
+    },
+    "group_limit": {
+      "message": "Jednotka nepojme další skupiny: nejprve nějakou smažte v jejím rozhraní."
+    },
+    "group_not_free": {
+      "message": "Zařízení spárované skupiny se mění v rozhraní jednotky, která je páruje."
+    },
     "schedule_needs_target": {
       "message": "Vyberte zařízení nebo skupinu."
     },

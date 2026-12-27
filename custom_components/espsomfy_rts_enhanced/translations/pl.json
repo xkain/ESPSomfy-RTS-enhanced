@@ -633,6 +633,15 @@
     "not_a_schedule": {
       "message": "{entity_id} nie jest harmonogramem."
     },
+    "group_needs_member": {
+      "message": "Wybierz co najmniej jedno urządzenie."
+    },
+    "group_limit": {
+      "message": "Sterownik nie pomieści więcej grup: najpierw usuń jedną w jego interfejsie."
+    },
+    "group_not_free": {
+      "message": "Urządzenia grupy sparowanej zmienia się w interfejsie sterownika, który je paruje."
+    },
     "schedule_needs_target": {
       "message": "Wybierz urządzenie lub grupę."
     },

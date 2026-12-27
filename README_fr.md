@@ -47,7 +47,7 @@
 - **Les scènes de l'appareil** : chacune devient une scène Home Assistant, que l'appareil déroule lui-même.
 - **Les plannings, pilotés d'ici** : activez, créez ou supprimez les plannings de l'appareil, y compris ceux qui lancent une scène ; leur prochaine et leur dernière exécution sont des capteurs.
 - **Une télécommande en trop devient un bouton** : déclarez-la en **déclencheur** sur l'appareil, et chaque appui devient un événement Home Assistant, prêt à lancer une automatisation.
-- **Un panneau dédié** : sans ouvrir l'interface de l'appareil, renommez un équipement, changez-le de pièce, réglez ses temps de course et d'inclinaison, inversez ses commandes ou sa position ; renommez vos groupes ou changez-les de pièce, planifiez et sauvegardez.
+- **Un panneau dédié** : sans ouvrir l'interface de l'appareil, renommez un équipement, changez-le de pièce, réglez ses temps de course et d'inclinaison, inversez ses commandes ou sa position ; renommez vos groupes ou changez-les de pièce, créez un groupe libre et choisissez ses équipements, planifiez et sauvegardez.
 - **Des sauvegardes sans y penser** : à la demande ou les jours de votre choix, les cinq dernières gardées, et une copie fraîche glissée dans chaque sauvegarde de Home Assistant.
 - **Le firmware à jour depuis Home Assistant** : l'appareil se met à jour comme n'importe quel appareil, notes de version comprises.
 - **Trouvé tout seul** : l'appareil est découvert sur le réseau ; sur un autre réseau (VLAN), ajoutez-le par son adresse IP.
@@ -90,7 +90,7 @@
 > Six onglets : **Équipements**, **Groupes**, **Scènes**, **Plannings**, **Sauvegardes** et **Appareil**. Il s'ouvre par le bouton en haut de la page de l'intégration, à côté de **Ajouter un hub**, dans **Paramètres › Appareils et services** ; un interrupteur de l'onglet Appareil l'ajoute à la barre latérale. Réservé aux administrateurs. Ses cartes montrent l'état et les réglages ; un clic sur un nom ouvre la fenêtre de commande de Home Assistant.
 >
 > - **Équipements** : nom, pièce, temps de montée et de descente, temps d'inclinaison, inversion des commandes et inversion de la position.
-> - **Groupes** : nom et pièce. Les membres se lient dans l'interface de l'appareil, qui les appaire au groupe.
+> - **Groupes** : nom, pièce et type. Avec le micrologiciel v3, un groupe libre se crée ici et ses membres se cochent dans une liste ; le premier groupe d'un appareil se crée dans son interface. Les membres d'un groupe appairé se lient dans l'interface de l'appareil, qui les appaire au groupe.
 >
 > #### Sauvegardes et mises à jour
 >

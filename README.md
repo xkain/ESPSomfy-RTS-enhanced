@@ -47,7 +47,7 @@
 - **The device's scenes**: each one becomes a Home Assistant scene, which the device plays itself.
 - **Schedules, run from here**: enable, create or delete the device's schedules, including those that start a scene; their next and last runs are sensors.
 - **A spare remote becomes a button**: declare it as a **trigger** on the device, and every press becomes a Home Assistant event, ready to start an automation.
-- **A dedicated panel**: without opening the device's interface, rename a piece of equipment, move it to another room, set its travel and tilt times, invert its commands or its position; rename your groups or move them to another room, schedule and back up.
+- **A dedicated panel**: without opening the device's interface, rename a piece of equipment, move it to another room, set its travel and tilt times, invert its commands or its position; rename your groups or move them to another room, create a free group and choose its equipment, schedule and back up.
 - **Backups without thinking about it**: on demand or on the days you choose, the last five kept, and a fresh copy slipped into every Home Assistant backup.
 - **Firmware updates from Home Assistant**: the device updates like any other device, release notes included.
 - **Found on its own**: the device is discovered on the network; on another network (VLAN), add it by its IP address.
@@ -90,7 +90,7 @@
 > Six tabs: **Equipment**, **Groups**, **Scenes**, **Schedules**, **Backups** and **Device**. It opens from the button at the top of the integration page, next to **Add hub**, in **Settings › Devices & services**; a switch in the Device tab adds it to the sidebar. Administrators only. Its cards show state and settings; clicking a name opens Home Assistant's control dialog.
 >
 > - **Equipment**: name, room, up and down travel times, tilt time, inverted commands and inverted position.
-> - **Groups**: name and room. Members are linked in the device interface, which pairs them with the group.
+> - **Groups**: name, room and type. With firmware v3, a free group is created here and its members are ticked in a list; the first group of a device is created in its interface. The members of a paired group are linked in the device interface, which pairs them with the group.
 >
 > #### Backups and updates
 >

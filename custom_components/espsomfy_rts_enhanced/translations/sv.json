@@ -633,6 +633,15 @@
     "not_a_schedule": {
       "message": "{entity_id} är inte ett schema."
     },
+    "group_needs_member": {
+      "message": "Välj minst en enhet."
+    },
+    "group_limit": {
+      "message": "Styrenheten rymmer inga fler grupper: ta först bort en i dess gränssnitt."
+    },
+    "group_not_free": {
+      "message": "Enheterna i en parkopplad grupp ändras i styrenhetens gränssnitt, som parkopplar dem."
+    },
     "schedule_needs_target": {
       "message": "Välj en enhet eller en grupp."
     },

@@ -221,6 +221,7 @@ def _scene_step(step: dict, shades: dict[int, dict]) -> dict:
 async def ws_state(hass: HomeAssistant, controller: ESPSomfyController, msg: dict) -> dict:
     """Everything the panel shows for one device."""
     api = controller.api
+    await api.refresh_pairing()
     ent_reg = er.async_get(hass)
     uid = controller.unique_id
     shades = [
@@ -255,6 +256,7 @@ async def ws_state(hass: HomeAssistant, controller: ESPSomfyController, msg: dic
         "name_max": NAME_MAX_BYTES,
         "dev_channel": bool(api.dev_channel),
         "relay_ota": api.relay_ota,
+        "free_groups": api.supports_free_groups,
         "rooms": [
             {"id": r["roomId"], "name": r.get("name") or str(r["roomId"])}
             for r in api.rooms
@@ -285,6 +287,12 @@ async def ws_state(hass: HomeAssistant, controller: ESPSomfyController, msg: dic
                 "name": g.get("name", ""),
                 "room": g.get("roomId", 0),
                 "members": [m.get("shadeId") for m in g.get("linkedShades") or []],
+                "free": g["groupType"] == 1 if "groupType" in g else None,
+                "paired": [
+                    m["shadeId"]
+                    for m in g.get("linkedShades") or []
+                    if int(g.get("pairedShades") or 0) >> (m["shadeId"] - 1) & 1
+                ],
                 "schedulable": target_converters("group", g) is not None,
                 "entity_id": _cover(ent_reg, f"{uid}_group{g['groupId']}"),
             }
@@ -355,23 +363,66 @@ async def ws_save_shade(hass: HomeAssistant, controller: ESPSomfyController, msg
     _changed(hass, controller)
 
 
+def _selectable(api) -> set[int]:
+    return {
+        s["shadeId"] for s in api.shades
+        if "shadeId" in s and int(s.get("shadeType", 0)) not in DRY_CONTACT_TYPES
+    }
+
+
+def _free_members(api, group_id: int, chosen: list[int]) -> dict:
+    """Fields giving a free group the chosen members, those the panel does not show being kept."""
+    group = next((g for g in api.groups if g.get("groupId") == group_id), {})
+    if group.get("groupType") != 1:
+        raise ota_error("group_not_free")
+    shown = _selectable(api)
+    before = [m["shadeId"] for m in group.get("linkedShades") or []]
+    members = [i for i in before if i in chosen or i not in shown]
+    members += [i for i in dict.fromkeys(chosen) if i in shown and i not in before]
+    if not members:
+        raise ota_error("group_needs_member")
+    # With the type, the device refuses the list if the group was paired in the meantime.
+    return {"groupType": 1, "linkedShades": members}
+
+
 @_command(
     "save_group",
     {
         vol.Required("group_id"): int,
         vol.Required("name"): str,
         vol.Required("room"): int,
+        vol.Optional("members"): [int],
     },
 )
 async def ws_save_group(hass: HomeAssistant, controller: ESPSomfyController, msg: dict) -> None:
-    """Name and room of one group: members are linked on the device, which pairs them."""
-    await controller.api.save_group(
-        msg["group_id"],
-        {
-            "name": _check_name(msg["name"]),
-            "roomId": msg["room"],
-        },
-    )
+    """Name and room of one group, and members of a free one.
+
+    The members of a paired group are linked on the device, which pairs them.
+    """
+    fields = {"name": _check_name(msg["name"]), "roomId": msg["room"]}
+    if "members" in msg:
+        fields |= _free_members(controller.api, msg["group_id"], msg["members"])
+    await controller.api.save_group(msg["group_id"], fields)
+    _changed(hass, controller)
+
+
+@_command(
+    "add_group",
+    {
+        vol.Required("name"): str,
+        vol.Required("room"): int,
+        vol.Required("members"): [int],
+    },
+)
+async def ws_add_group(hass: HomeAssistant, controller: ESPSomfyController, msg: dict) -> None:
+    """Create a free group."""
+    api = controller.api
+    if not api.supports_free_groups:
+        raise ota_error("group_not_free")
+    members = [i for i in dict.fromkeys(msg["members"]) if i in _selectable(api)]
+    if not members:
+        raise ota_error("group_needs_member")
+    await api.add_free_group(_check_name(msg["name"]), msg["room"], members)
     _changed(hass, controller)
 
 
@@ -497,6 +548,7 @@ COMMANDS = (
     ws_state,
     ws_save_shade,
     ws_save_group,
+    ws_add_group,
     ws_save_schedule,
     ws_delete_schedule,
     ws_enable_schedule,
