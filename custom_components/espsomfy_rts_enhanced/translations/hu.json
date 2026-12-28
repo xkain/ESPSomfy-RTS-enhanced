@@ -535,7 +535,7 @@
       "message": "Napnyugta"
     },
     "release_notes_firmware_banner": {
-      "message": "> **Megjegyzés:** Ez az ESP32 vezérlőpanel firmware-jét frissíti — ez külön projekt, nem a HACS-ből telepített *ESPSomfy-RTS-enhanced* Home Assistant-integráció. A verziószámaik egymástól függetlenek."
+      "message": "> **Megjegyzés:** Ez az ESP32 vezérlőpanel firmware-jét frissíti — ez külön projekt, nem az *ESPSomfy-RTS-enhanced* Home Assistant-integráció. A verziószámaik egymástól függetlenek."
     },
     "release_notes_no_description": {
       "message": "Nincs elérhető leírás."
@@ -694,7 +694,7 @@
   "issues": {
     "finish_adoption": {
       "title": "{name} átvételének befejezése",
-      "description": "A(z) {name} entitásai átvételre kerültek. Hátravan:\n\n1. Ezeknek az automatizálásoknak és szkripteknek a javítása: cserélje az `espsomfy_rts.` előtagot `espsomfy_rts_enhanced.` előtagra (azonos műveletnév), és válassza ki újra az eszközműveleteket.\n{calls}\n2. Az eredeti, immár üres bejegyzés törlése: Beállítások › Eszközök és szolgáltatások › ESPSomfy RTS › ⋮ › Törlés.\n3. Az eredeti integráció eltávolítása a HACS-ban, különben újra felajánlja a panelt.\n\nEz az üzenet magától eltűnik, ha az 1. és a 2. pont kész."
+      "description": "A(z) {name} entitásai átvételre kerültek. Hátravan:\n\n1. Ezeknek az automatizálásoknak és szkripteknek a javítása: cserélje az `espsomfy_rts.` előtagot `espsomfy_rts_enhanced.` előtagra (azonos műveletnév), és válassza ki újra az eszközműveleteket.\n{calls}\n2. Az eredeti, immár üres bejegyzés törlése: Beállítások › Eszközök és szolgáltatások › ESPSomfy RTS › ⋮ › Törlés.\n3. Az eredeti integráció eltávolítása a Marketplace-en (2026.11 előtt: HACS), különben újra felajánlja a panelt.\n\nEz az üzenet magától eltűnik, ha az 1. és a 2. pont kész."
     },
     "origin_firmware": {
       "title": "{name} az eredeti {version} firmware-t futtatja",

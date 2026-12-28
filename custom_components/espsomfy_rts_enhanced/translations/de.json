@@ -535,7 +535,7 @@
       "message": "Sonnenuntergang"
     },
     "release_notes_firmware_banner": {
-      "message": "> **Hinweis:** Dies aktualisiert die Firmware Ihres ESP32-Controllers — ein eigenständiges Projekt, getrennt von der über HACS installierten Home Assistant-Integration *ESPSomfy-RTS-enhanced*. Die Versionsnummern sind voneinander unabhängig."
+      "message": "> **Hinweis:** Dies aktualisiert die Firmware Ihres ESP32-Controllers — ein eigenständiges Projekt, getrennt von der Home Assistant-Integration *ESPSomfy-RTS-enhanced*. Die Versionsnummern sind voneinander unabhängig."
     },
     "release_notes_no_description": {
       "message": "Keine Beschreibung verfügbar."
@@ -694,7 +694,7 @@
   "issues": {
     "finish_adoption": {
       "title": "Übernahme von {name} abschließen",
-      "description": "Die Entitäten von {name} wurden übernommen. Noch offen:\n\n1. Diese Automationen und Skripte korrigieren: ersetze `espsomfy_rts.` durch `espsomfy_rts_enhanced.` (gleicher Aktionsname) und wähle die Geräteaktionen neu aus.\n{calls}\n2. Den nun leeren ursprünglichen Eintrag löschen: Einstellungen › Geräte & Dienste › ESPSomfy RTS › ⋮ › Löschen.\n3. Die ursprüngliche Integration in HACS deinstallieren, sonst bietet sie die Platine erneut an.\n\nDiese Meldung verschwindet von selbst, sobald die Punkte 1 und 2 erledigt sind."
+      "description": "Die Entitäten von {name} wurden übernommen. Noch offen:\n\n1. Diese Automationen und Skripte korrigieren: ersetze `espsomfy_rts.` durch `espsomfy_rts_enhanced.` (gleicher Aktionsname) und wähle die Geräteaktionen neu aus.\n{calls}\n2. Den nun leeren ursprünglichen Eintrag löschen: Einstellungen › Geräte & Dienste › ESPSomfy RTS › ⋮ › Löschen.\n3. Die ursprüngliche Integration im Marketplace (vor 2026.11: HACS) deinstallieren, sonst bietet sie die Platine erneut an.\n\nDiese Meldung verschwindet von selbst, sobald die Punkte 1 und 2 erledigt sind."
     },
     "origin_firmware": {
       "title": "{name} läuft mit der Original-Firmware {version}",

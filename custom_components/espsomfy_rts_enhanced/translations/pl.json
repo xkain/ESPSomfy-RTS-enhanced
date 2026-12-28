@@ -535,7 +535,7 @@
       "message": "Zachód słońca"
     },
     "release_notes_firmware_banner": {
-      "message": "> **Uwaga:** ta aktualizacja dotyczy firmware płytki ESP32 — to projekt odrębny od integracji Home Assistant *ESPSomfy-RTS-enhanced* zainstalowanej przez HACS. Ich numery wersji są niezależne."
+      "message": "> **Uwaga:** ta aktualizacja dotyczy firmware płytki ESP32 — to projekt odrębny od integracji Home Assistant *ESPSomfy-RTS-enhanced*. Ich numery wersji są niezależne."
     },
     "release_notes_no_description": {
       "message": "Brak opisu."
@@ -694,7 +694,7 @@
   "issues": {
     "finish_adoption": {
       "title": "Dokończ przejęcie {name}",
-      "description": "Encje {name} zostały przejęte. Pozostało:\n\n1. Poprawić te automatyzacje i skrypty: zamień `espsomfy_rts.` na `espsomfy_rts_enhanced.` (ta sama nazwa akcji) i wybierz ponownie akcje urządzenia.\n{calls}\n2. Usunąć oryginalny, teraz pusty wpis: Ustawienia › Urządzenia i usługi › ESPSomfy RTS › ⋮ › Usuń.\n3. Odinstalować oryginalną integrację w HACS, inaczej znów zaproponuje płytkę.\n\nTen komunikat zniknie sam, gdy punkty 1 i 2 będą zrobione."
+      "description": "Encje {name} zostały przejęte. Pozostało:\n\n1. Poprawić te automatyzacje i skrypty: zamień `espsomfy_rts.` na `espsomfy_rts_enhanced.` (ta sama nazwa akcji) i wybierz ponownie akcje urządzenia.\n{calls}\n2. Usunąć oryginalny, teraz pusty wpis: Ustawienia › Urządzenia i usługi › ESPSomfy RTS › ⋮ › Usuń.\n3. Odinstalować oryginalną integrację w Marketplace (HACS przed wersją 2026.11), inaczej znów zaproponuje płytkę.\n\nTen komunikat zniknie sam, gdy punkty 1 i 2 będą zrobione."
     },
     "origin_firmware": {
       "title": "{name} działa na oryginalnym firmware {version}",

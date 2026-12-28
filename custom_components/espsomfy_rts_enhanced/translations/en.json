@@ -535,7 +535,7 @@
       "message": "Sunset"
     },
     "release_notes_firmware_banner": {
-      "message": "> **Note:** This updates the firmware on your ESP32 controller board — a separate project from the *ESPSomfy-RTS-enhanced* Home Assistant integration you installed via HACS. Their version numbers are independent."
+      "message": "> **Note:** This updates the firmware on your ESP32 controller board — a separate project from the *ESPSomfy-RTS-enhanced* Home Assistant integration. Their version numbers are independent."
     },
     "release_notes_no_description": {
       "message": "No description available."
@@ -694,7 +694,7 @@
   "issues": {
     "finish_adoption": {
       "title": "Finish taking over {name}",
-      "description": "The entities of {name} have been taken over. Still to do:\n\n1. Fix these automations and scripts: replace `espsomfy_rts.` with `espsomfy_rts_enhanced.` (same action name) and pick the device actions again.\n{calls}\n2. Delete the original entry, now empty: Settings › Devices & services › ESPSomfy RTS › ⋮ › Delete.\n3. Uninstall the original integration in HACS, otherwise it will offer the board again.\n\nThis message goes away by itself once steps 1 and 2 are done."
+      "description": "The entities of {name} have been taken over. Still to do:\n\n1. Fix these automations and scripts: replace `espsomfy_rts.` with `espsomfy_rts_enhanced.` (same action name) and pick the device actions again.\n{calls}\n2. Delete the original entry, now empty: Settings › Devices & services › ESPSomfy RTS › ⋮ › Delete.\n3. Uninstall the original integration in the Marketplace (HACS before 2026.11), otherwise it will offer the board again.\n\nThis message goes away by itself once steps 1 and 2 are done."
     },
     "origin_firmware": {
       "title": "{name} runs the original firmware {version}",

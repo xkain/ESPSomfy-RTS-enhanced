@@ -535,7 +535,7 @@
       "message": "Gün batımı"
     },
     "release_notes_firmware_banner": {
-      "message": "> **Not:** Bu, ESP32 denetleyici kartınızın ürün yazılımını günceller; HACS ile kurduğunuz *ESPSomfy-RTS-enhanced* Home Assistant entegrasyonundan ayrı bir projedir. Sürüm numaraları birbirinden bağımsızdır."
+      "message": "> **Not:** Bu, ESP32 denetleyici kartınızın ürün yazılımını günceller; *ESPSomfy-RTS-enhanced* Home Assistant entegrasyonundan ayrı bir projedir. Sürüm numaraları birbirinden bağımsızdır."
     },
     "release_notes_no_description": {
       "message": "Açıklama yok."
@@ -694,7 +694,7 @@
   "issues": {
     "finish_adoption": {
       "title": "{name} devralmasını tamamlayın",
-      "description": "{name} varlıkları devralındı. Kalanlar:\n\n1. Bu otomasyonları ve betikleri düzeltin: `espsomfy_rts.` yerine `espsomfy_rts_enhanced.` yazın (aynı eylem adı) ve cihaz eylemlerini yeniden seçin.\n{calls}\n2. Artık boş olan özgün girişi silin: Ayarlar › Cihazlar ve hizmetler › ESPSomfy RTS › ⋮ › Sil.\n3. Özgün entegrasyonu HACS'ten kaldırın, yoksa kartı yeniden önerir.\n\n1. ve 2. adımlar yapıldığında bu mesaj kendiliğinden kaybolur."
+      "description": "{name} varlıkları devralındı. Kalanlar:\n\n1. Bu otomasyonları ve betikleri düzeltin: `espsomfy_rts.` yerine `espsomfy_rts_enhanced.` yazın (aynı eylem adı) ve cihaz eylemlerini yeniden seçin.\n{calls}\n2. Artık boş olan özgün girişi silin: Ayarlar › Cihazlar ve hizmetler › ESPSomfy RTS › ⋮ › Sil.\n3. Özgün entegrasyonu Marketplace'ten (2026.11 öncesinde HACS) kaldırın, yoksa kartı yeniden önerir.\n\n1. ve 2. adımlar yapıldığında bu mesaj kendiliğinden kaybolur."
     },
     "origin_firmware": {
       "title": "{name} orijinal {version} donanım yazılımını çalıştırıyor",
