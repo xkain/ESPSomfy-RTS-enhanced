@@ -633,6 +633,15 @@
     "not_a_schedule": {
       "message": "{entity_id} ist kein Zeitplan."
     },
+    "group_needs_member": {
+      "message": "Wählen Sie mindestens ein Gerät."
+    },
+    "group_limit": {
+      "message": "Es sind keine weiteren Gruppen möglich: Löschen Sie zuerst eine in der Oberfläche des Geräts."
+    },
+    "group_not_free": {
+      "message": "Die Geräte einer angelernten Gruppe werden in der Oberfläche des Geräts geändert, die sie anlernt."
+    },
     "schedule_needs_target": {
       "message": "Wählen Sie ein Gerät oder eine Gruppe."
     },

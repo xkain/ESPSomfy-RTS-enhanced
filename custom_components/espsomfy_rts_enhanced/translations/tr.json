@@ -633,6 +633,15 @@
     "not_a_schedule": {
       "message": "{entity_id} bir zamanlama değil."
     },
+    "group_needs_member": {
+      "message": "En az bir cihaz seçin."
+    },
+    "group_limit": {
+      "message": "Denetleyici daha fazla grup alamaz: önce arayüzünden birini silin."
+    },
+    "group_not_free": {
+      "message": "Eşleştirilmiş bir grubun cihazları, onları eşleştiren denetleyici arayüzünden değiştirilir."
+    },
     "schedule_needs_target": {
       "message": "Bir cihaz veya grup seçin."
     },

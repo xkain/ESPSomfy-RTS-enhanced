@@ -25,7 +25,7 @@ def _inverted(value: int) -> int:
     return 100 - value
 
 
-def _reversed_by_device(member: dict) -> bool:
+def reversed_by_device(member: dict) -> bool:
     return int(member.get("shadeType", 0)) == 3 or bool(member.get("flipPosition"))
 
 
@@ -37,7 +37,7 @@ def target_converters(target_type: str, data: dict) -> tuple[Convert, Convert] |
     """
     if target_type == "group":
         members = data.get("linkedShades") or []
-        reversed_count = sum(_reversed_by_device(m) for m in members)
+        reversed_count = sum(reversed_by_device(m) for m in members)
         if 0 < reversed_count < len(members):
             return None
         conv = _same if members and reversed_count == len(members) else _inverted

@@ -633,6 +633,15 @@
     "not_a_schedule": {
       "message": "{entity_id} er ikke en tidsplan."
     },
+    "group_needs_member": {
+      "message": "Vælg mindst én enhed."
+    },
+    "group_limit": {
+      "message": "Controlleren kan ikke rumme flere grupper: slet først en i dens grænseflade."
+    },
+    "group_not_free": {
+      "message": "Enhederne i en parret gruppe ændres i controllerens grænseflade, som parrer dem."
+    },
     "schedule_needs_target": {
       "message": "Vælg en enhed eller en gruppe."
     },

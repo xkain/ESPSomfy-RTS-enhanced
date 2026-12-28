@@ -633,6 +633,15 @@
     "not_a_schedule": {
       "message": "{entity_id} no es una programación."
     },
+    "group_needs_member": {
+      "message": "Elija al menos un equipo."
+    },
+    "group_limit": {
+      "message": "El dispositivo no admite más grupos: elimine uno en su interfaz."
+    },
+    "group_not_free": {
+      "message": "Los equipos de un grupo emparejado se cambian en la interfaz del dispositivo, que los empareja."
+    },
     "schedule_needs_target": {
       "message": "Elija un equipo o un grupo."
     },
