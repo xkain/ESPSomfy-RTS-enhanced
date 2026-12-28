@@ -39,6 +39,7 @@
   "quoted": "”{name}”",
   "reversed": "omvendt",
   "slats": "Lameller",
+  "steps": "{n} trin",
   "flip_commands_on": "Kommandoer vendt om",
   "flip_position_on": "Position vendt om",
   "group": "gruppe",
