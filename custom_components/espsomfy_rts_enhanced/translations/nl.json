@@ -535,7 +535,7 @@
       "message": "Zonsondergang"
     },
     "release_notes_firmware_banner": {
-      "message": "> **Let op:** dit werkt de firmware van je ESP32-controllerbord bij — een ander project dan de Home Assistant-integratie *ESPSomfy-RTS-enhanced* die je via HACS hebt geïnstalleerd. Hun versienummers staan los van elkaar."
+      "message": "> **Let op:** dit werkt de firmware van je ESP32-controllerbord bij — een ander project dan de Home Assistant-integratie *ESPSomfy-RTS-enhanced*. Hun versienummers staan los van elkaar."
     },
     "release_notes_no_description": {
       "message": "Geen beschrijving beschikbaar."
@@ -694,7 +694,7 @@
   "issues": {
     "finish_adoption": {
       "title": "Overname van {name} afronden",
-      "description": "De entiteiten van {name} zijn overgenomen. Nog te doen:\n\n1. Deze automatiseringen en scripts corrigeren: vervang `espsomfy_rts.` door `espsomfy_rts_enhanced.` (zelfde actienaam) en kies de apparaatacties opnieuw.\n{calls}\n2. De nu lege oorspronkelijke vermelding verwijderen: Instellingen › Apparaten & diensten › ESPSomfy RTS › ⋮ › Verwijderen.\n3. De oorspronkelijke integratie in HACS verwijderen, anders biedt ze het bord opnieuw aan.\n\nDit bericht verdwijnt vanzelf zodra punt 1 en 2 gedaan zijn."
+      "description": "De entiteiten van {name} zijn overgenomen. Nog te doen:\n\n1. Deze automatiseringen en scripts corrigeren: vervang `espsomfy_rts.` door `espsomfy_rts_enhanced.` (zelfde actienaam) en kies de apparaatacties opnieuw.\n{calls}\n2. De nu lege oorspronkelijke vermelding verwijderen: Instellingen › Apparaten & diensten › ESPSomfy RTS › ⋮ › Verwijderen.\n3. De oorspronkelijke integratie in de Marketplace (HACS vóór 2026.11) verwijderen, anders biedt ze het bord opnieuw aan.\n\nDit bericht verdwijnt vanzelf zodra punt 1 en 2 gedaan zijn."
     },
     "origin_firmware": {
       "title": "{name} draait de originele firmware {version}",

@@ -535,7 +535,7 @@
       "message": "Západ slunce"
     },
     "release_notes_firmware_banner": {
-      "message": "> **Poznámka:** Tímto se aktualizuje firmware řídicí desky ESP32 — samostatný projekt, odlišný od integrace Home Assistant *ESPSomfy-RTS-enhanced* nainstalované přes HACS. Jejich čísla verzí jsou na sobě nezávislá."
+      "message": "> **Poznámka:** Tímto se aktualizuje firmware řídicí desky ESP32 — samostatný projekt, odlišný od integrace Home Assistant *ESPSomfy-RTS-enhanced*. Jejich čísla verzí jsou na sobě nezávislá."
     },
     "release_notes_no_description": {
       "message": "Popis není k dispozici."
@@ -694,7 +694,7 @@
   "issues": {
     "finish_adoption": {
       "title": "Dokončit převzetí {name}",
-      "description": "Entity {name} byly převzaty. Zbývá:\n\n1. Opravit tyto automatizace a skripty: nahraďte `espsomfy_rts.` za `espsomfy_rts_enhanced.` (stejný název akce) a znovu vyberte akce zařízení.\n{calls}\n2. Smazat původní, nyní prázdnou položku: Nastavení › Zařízení a služby › ESPSomfy RTS › ⋮ › Smazat.\n3. Odinstalovat původní integraci v HACS, jinak desku nabídne znovu.\n\nTato zpráva zmizí sama, jakmile budou hotové body 1 a 2."
+      "description": "Entity {name} byly převzaty. Zbývá:\n\n1. Opravit tyto automatizace a skripty: nahraďte `espsomfy_rts.` za `espsomfy_rts_enhanced.` (stejný název akce) a znovu vyberte akce zařízení.\n{calls}\n2. Smazat původní, nyní prázdnou položku: Nastavení › Zařízení a služby › ESPSomfy RTS › ⋮ › Smazat.\n3. Odinstalovat původní integraci v Marketplace (před verzí 2026.11 v HACS), jinak desku nabídne znovu.\n\nTato zpráva zmizí sama, jakmile budou hotové body 1 a 2."
     },
     "origin_firmware": {
       "title": "{name} běží na původním firmwaru {version}",

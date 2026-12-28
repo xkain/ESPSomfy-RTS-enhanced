@@ -535,7 +535,7 @@
       "message": "Coucher du soleil"
     },
     "release_notes_firmware_banner": {
-      "message": "> **Remarque :** ceci met à jour le micrologiciel de votre carte ESP32 — un projet distinct de l'intégration Home Assistant *ESPSomfy-RTS-enhanced* installée via HACS. Leurs numéros de version sont indépendants."
+      "message": "> **Remarque :** ceci met à jour le micrologiciel de votre carte ESP32 — un projet distinct de l'intégration Home Assistant *ESPSomfy-RTS-enhanced*. Leurs numéros de version sont indépendants."
     },
     "release_notes_no_description": {
       "message": "Aucune description disponible."
@@ -694,7 +694,7 @@
   "issues": {
     "finish_adoption": {
       "title": "Finir la reprise de {name}",
-      "description": "Les entités de {name} sont reprises. Il reste :\n\n1. Corriger ces automatisations et scripts : remplacez `espsomfy_rts.` par `espsomfy_rts_enhanced.` (même nom d'action) et rechoisissez les actions d'appareil.\n{calls}\n2. Supprimer l'entrée d'origine, désormais vide : Paramètres › Appareils et services › ESPSomfy RTS › ⋮ › Supprimer.\n3. Désinstaller l'intégration d'origine dans HACS, sinon elle reproposera l'appareil.\n\nCe message disparaît de lui-même une fois les points 1 et 2 faits."
+      "description": "Les entités de {name} sont reprises. Il reste :\n\n1. Corriger ces automatisations et scripts : remplacez `espsomfy_rts.` par `espsomfy_rts_enhanced.` (même nom d'action) et rechoisissez les actions d'appareil.\n{calls}\n2. Supprimer l'entrée d'origine, désormais vide : Paramètres › Appareils et services › ESPSomfy RTS › ⋮ › Supprimer.\n3. Désinstaller l'intégration d'origine dans le Marketplace (HACS avant la 2026.11), sinon elle reproposera l'appareil.\n\nCe message disparaît de lui-même une fois les points 1 et 2 faits."
     },
     "origin_firmware": {
       "title": "{name} tourne sur le firmware d'origine {version}",

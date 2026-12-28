@@ -535,7 +535,7 @@
       "message": "Solnedgang"
     },
     "release_notes_firmware_banner": {
-      "message": "> **Bemærk:** Dette opdaterer firmwaren på dit ESP32-controllerkort — et separat projekt fra *ESPSomfy-RTS-enhanced*-integrationen til Home Assistant, som du har installeret via HACS. Deres versionsnumre er uafhængige af hinanden."
+      "message": "> **Bemærk:** Dette opdaterer firmwaren på dit ESP32-controllerkort — et separat projekt fra *ESPSomfy-RTS-enhanced*-integrationen til Home Assistant. Deres versionsnumre er uafhængige af hinanden."
     },
     "release_notes_no_description": {
       "message": "Ingen beskrivelse tilgængelig."
@@ -694,7 +694,7 @@
   "issues": {
     "finish_adoption": {
       "title": "Afslut overtagelsen af {name}",
-      "description": "Enhederne fra {name} er overtaget. Tilbage:\n\n1. Ret disse automatiseringer og scripts: erstat `espsomfy_rts.` med `espsomfy_rts_enhanced.` (samme handlingsnavn) og vælg enhedshandlingerne igen.\n{calls}\n2. Slet den oprindelige, nu tomme post: Indstillinger › Enheder og tjenester › ESPSomfy RTS › ⋮ › Slet.\n3. Afinstaller den oprindelige integration i HACS, ellers foreslår den kortet igen.\n\nDenne besked forsvinder af sig selv, når punkt 1 og 2 er gjort."
+      "description": "Enhederne fra {name} er overtaget. Tilbage:\n\n1. Ret disse automatiseringer og scripts: erstat `espsomfy_rts.` med `espsomfy_rts_enhanced.` (samme handlingsnavn) og vælg enhedshandlingerne igen.\n{calls}\n2. Slet den oprindelige, nu tomme post: Indstillinger › Enheder og tjenester › ESPSomfy RTS › ⋮ › Slet.\n3. Afinstaller den oprindelige integration i Marketplace (HACS før 2026.11), ellers foreslår den kortet igen.\n\nDenne besked forsvinder af sig selv, når punkt 1 og 2 er gjort."
     },
     "origin_firmware": {
       "title": "{name} kører den oprindelige firmware {version}",

@@ -535,7 +535,7 @@
       "message": "Atardecer"
     },
     "release_notes_firmware_banner": {
-      "message": "> **Nota:** esto actualiza el firmware de tu placa controladora ESP32 — un proyecto independiente de la integración de Home Assistant *ESPSomfy-RTS-enhanced* instalada mediante HACS. Sus números de versión son independientes."
+      "message": "> **Nota:** esto actualiza el firmware de tu placa controladora ESP32 — un proyecto independiente de la integración de Home Assistant *ESPSomfy-RTS-enhanced*. Sus números de versión son independientes."
     },
     "release_notes_no_description": {
       "message": "No hay descripción disponible."
@@ -694,7 +694,7 @@
   "issues": {
     "finish_adoption": {
       "title": "Terminar la recuperación de {name}",
-      "description": "Las entidades de {name} se han recuperado. Queda:\n\n1. Corregir estas automatizaciones y scripts: sustituye `espsomfy_rts.` por `espsomfy_rts_enhanced.` (mismo nombre de acción) y vuelve a elegir las acciones de dispositivo.\n{calls}\n2. Eliminar la entrada original, ahora vacía: Ajustes › Dispositivos y servicios › ESPSomfy RTS › ⋮ › Eliminar.\n3. Desinstalar la integración original en HACS, si no volverá a proponer la placa.\n\nEste mensaje desaparece solo cuando los puntos 1 y 2 estén hechos."
+      "description": "Las entidades de {name} se han recuperado. Queda:\n\n1. Corregir estas automatizaciones y scripts: sustituye `espsomfy_rts.` por `espsomfy_rts_enhanced.` (mismo nombre de acción) y vuelve a elegir las acciones de dispositivo.\n{calls}\n2. Eliminar la entrada original, ahora vacía: Ajustes › Dispositivos y servicios › ESPSomfy RTS › ⋮ › Eliminar.\n3. Desinstalar la integración original en el Marketplace (HACS antes de la 2026.11), si no volverá a proponer la placa.\n\nEste mensaje desaparece solo cuando los puntos 1 y 2 estén hechos."
     },
     "origin_firmware": {
       "title": "{name} funciona con el firmware original {version}",
