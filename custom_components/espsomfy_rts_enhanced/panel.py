@@ -281,6 +281,7 @@ async def ws_state(hass: HomeAssistant, controller: ESPSomfyController, msg: dic
                 "tilt_time": (
                     s["tiltTime"] / 1000 if "tiltTime" in s and "tiltTimeUp" not in s else None
                 ),
+                "tilt_steps": s.get("tiltSteps", 0),
                 "flip_commands": bool(s.get("flipCommands")),
                 "flip_position": bool(s.get("flipPosition")),
                 "opposite": reversed_by_device(s),

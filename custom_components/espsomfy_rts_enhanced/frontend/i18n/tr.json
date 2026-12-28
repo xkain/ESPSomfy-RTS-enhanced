@@ -39,6 +39,7 @@
   "quoted": "“{name}”",
   "reversed": "ters",
   "slats": "Lameller",
+  "steps": "{n} adım",
   "flip_commands_on": "Komutlar ters",
   "flip_position_on": "Konum ters",
   "group": "grup",

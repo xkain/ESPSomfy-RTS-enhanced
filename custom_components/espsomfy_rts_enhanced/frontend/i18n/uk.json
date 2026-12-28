@@ -39,6 +39,7 @@
   "quoted": "«{name}»",
   "reversed": "інвертовано",
   "slats": "Ламелі",
+  "steps": "кроки: {n}",
   "flip_commands_on": "Команди інвертовано",
   "flip_position_on": "Позицію інвертовано",
   "group": "група",

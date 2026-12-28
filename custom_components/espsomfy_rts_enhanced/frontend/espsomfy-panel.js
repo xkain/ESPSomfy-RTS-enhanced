@@ -445,7 +445,7 @@ class EspsomfyRtsPanel extends HTMLElement {
   }
 
   _shadeParams(s) {
-    const tilt = !s.has_tilt ? null : s.tilt_time != null
+    const tilt = !s.has_tilt ? null : s.tilt_steps ? esc(this._t("steps", { n: s.tilt_steps })) : s.tilt_time != null
       ? `${this._num(s.tilt_time)} s`
       : `${this._num(s.tilt_time_up)} s ↑ · ${this._num(s.tilt_time_down)} s ↓`;
     return [
@@ -834,7 +834,7 @@ class EspsomfyRtsPanel extends HTMLElement {
       title = this._t("edit_named", { name: s.name });
       body = `${this._nameField(s.name)}${this._roomField(s.room)}
         <div class="two">${this._seconds("up_time", this._t("up_time"), s.up_time)}${this._seconds("down_time", this._t("down_time"), s.down_time)}</div>
-        ${!s.has_tilt ? "" : s.tilt_time != null
+        ${!s.has_tilt || s.tilt_steps ? "" : s.tilt_time != null
           ? this._seconds("tilt_time", this._t("tilt_time"), s.tilt_time)
           : `<div class="two">${this._seconds("tilt_time_up", this._t("tilt_time_up"), s.tilt_time_up)}${this._seconds("tilt_time_down", this._t("tilt_time_down"), s.tilt_time_down)}</div>`}
         ${this._toggle("flip_commands", this._t("flip_commands"), this._t("flip_commands_help"), s.flip_commands)}
@@ -935,8 +935,9 @@ class EspsomfyRtsPanel extends HTMLElement {
         up_time: Number(this._val("up_time")), down_time: Number(this._val("down_time")),
         flip_commands: this._checked("flip_commands"), flip_position: this._checked("flip_position"),
       };
-      if (s.has_tilt && s.tilt_time != null) msg.tilt_time = Number(this._val("tilt_time"));
-      else if (s.has_tilt) Object.assign(msg, { tilt_time_up: Number(this._val("tilt_time_up")), tilt_time_down: Number(this._val("tilt_time_down")) });
+      const timed = s.has_tilt && !s.tilt_steps;
+      if (timed && s.tilt_time != null) msg.tilt_time = Number(this._val("tilt_time"));
+      else if (timed) Object.assign(msg, { tilt_time_up: Number(this._val("tilt_time_up")), tilt_time_down: Number(this._val("tilt_time_down")) });
       call = this._ws("save_shade", msg);
     } else if (kind === "group") {
       const msg = { entry_id, name, room: Number(this._val("room")) };

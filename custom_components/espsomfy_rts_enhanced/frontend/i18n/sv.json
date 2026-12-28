@@ -39,6 +39,7 @@
   "quoted": "”{name}”",
   "reversed": "omvänd",
   "slats": "Lameller",
+  "steps": "{n} steg",
   "flip_commands_on": "Kommandon omvända",
   "flip_position_on": "Position omvänd",
   "group": "grupp",

@@ -39,6 +39,7 @@
   "quoted": "«{name}»",
   "reversed": "invertido",
   "slats": "Lamas",
+  "steps": "{n} pasos",
   "flip_commands_on": "Comandos invertidos",
   "flip_position_on": "Posición invertida",
   "group": "grupo",
